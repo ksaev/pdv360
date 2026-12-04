@@ -10,21 +10,38 @@ export type WalletBalance = {
   service_id: string | null;
   service_name: string | null;
   service_color: string | null;
+  pos_id: string | null;
+  pos_name: string | null;
   allow_negative: boolean;
   active: boolean;
   balance: number;
 };
 
-export async function walletBalances(db: Db, userId: string, includeInactive = false): Promise<WalletBalance[]> {
+/**
+ * Soldes calculés (jamais stockés). posId : PDV précis (+ caisses de gestion), ou null = toute l'organisation.
+ */
+export async function walletBalances(
+  db: Db,
+  orgId: string,
+  includeInactive = false,
+  posId: string | null = null,
+): Promise<WalletBalance[]> {
+  const params: unknown[] = [orgId];
+  let posFilter = "";
+  if (posId) {
+    params.push(posId);
+    posFilter = "AND (w.pos_id = $2 OR w.pos_id IS NULL)";
+  }
   const { rows } = await db.query<WalletBalance>(
     `SELECT w.id, w.name, w.kind, w.scope, w.service_id, s.name AS service_name, s.color AS service_color,
-            w.allow_negative, w.active,
+            w.pos_id, ps.name AS pos_name, w.allow_negative, w.active,
             COALESCE((SELECT SUM(m.amount) FROM cash_movements m JOIN transactions t ON t.id = m.transaction_id
                        WHERE m.wallet_id = w.id AND t.status = 'validated'), 0) AS balance
        FROM wallets w LEFT JOIN services s ON s.id = w.service_id
-      WHERE w.user_id = $1 ${includeInactive ? "" : "AND w.active"}
-      ORDER BY w.scope, w.kind, w.sort_order, w.name`,
-    [userId],
+       LEFT JOIN points_of_sale ps ON ps.id = w.pos_id
+      WHERE w.org_id = $1 ${includeInactive ? "" : "AND w.active"} ${posFilter}
+      ORDER BY w.scope, ps.created_at NULLS LAST, w.kind, w.sort_order, w.name`,
+    params,
   );
   return rows.map((r) => ({ ...r, balance: Number(r.balance) }));
 }
@@ -35,11 +52,15 @@ export type DashboardStats = {
   fees: number;
   commissions: number;
   revenue: number;
+  /** Dépenses du / des PDV (payées depuis une caisse ou une puce PDV) */
+  pdvExpenses: number;
   personalIn: number;
   personalOut: number;
 };
 
-export async function dashboardStats(db: Db, userId: string, from: Date, to: Date): Promise<DashboardStats> {
+export async function dashboardStats(db: Db, orgId: string, from: Date, to: Date, posId: string | null = null): Promise<DashboardStats> {
+  const pos = posId ? "AND pos_id = $4" : "";
+  const params: unknown[] = posId ? [orgId, from, to, posId] : [orgId, from, to];
   const pdv = await db.query<{
     dep_count: number;
     dep_volume: number;
@@ -47,6 +68,7 @@ export async function dashboardStats(db: Db, userId: string, from: Date, to: Dat
     wd_volume: number;
     fees: number;
     commissions: number;
+    pdv_expenses: number;
   }>(
     `SELECT
         COUNT(*) FILTER (WHERE type = 'deposit') AS dep_count,
@@ -54,10 +76,11 @@ export async function dashboardStats(db: Db, userId: string, from: Date, to: Dat
         COUNT(*) FILTER (WHERE type = 'withdrawal') AS wd_count,
         COALESCE(SUM(amount) FILTER (WHERE type = 'withdrawal'), 0) AS wd_volume,
         COALESCE(SUM(fee) FILTER (WHERE type IN ('deposit','withdrawal')), 0) AS fees,
-        COALESCE(SUM(commission) FILTER (WHERE type IN ('deposit','withdrawal')), 0) AS commissions
+        COALESCE(SUM(commission) FILTER (WHERE type IN ('deposit','withdrawal')), 0) AS commissions,
+        COALESCE(SUM(amount) FILTER (WHERE type = 'expense' AND scope = 'pdv'), 0) AS pdv_expenses
        FROM transactions
-      WHERE user_id = $1 AND status = 'validated' AND occurred_at >= $2 AND occurred_at < $3`,
-    [userId, from, to],
+      WHERE org_id = $1 AND status = 'validated' AND occurred_at >= $2 AND occurred_at < $3 ${pos}`,
+    params,
   );
   // Entrées / sorties personnelles = mouvements des opérations personnelles
   // (les transferts internes et opérations PDV sont exclus).
@@ -65,9 +88,9 @@ export async function dashboardStats(db: Db, userId: string, from: Date, to: Dat
     `SELECT COALESCE(SUM(m.amount) FILTER (WHERE m.amount > 0), 0) AS inflow,
             COALESCE(-SUM(m.amount) FILTER (WHERE m.amount < 0), 0) AS outflow
        FROM cash_movements m JOIN transactions t ON t.id = m.transaction_id
-      WHERE t.user_id = $1 AND t.status = 'validated' AND t.scope = 'personal'
+      WHERE t.org_id = $1 AND t.status = 'validated' AND t.scope = 'personal'
         AND t.occurred_at >= $2 AND t.occurred_at < $3`,
-    [userId, from, to],
+    [orgId, from, to],
   );
   const p = pdv.rows[0];
   const fees = Number(p.fees);
@@ -78,6 +101,7 @@ export async function dashboardStats(db: Db, userId: string, from: Date, to: Dat
     fees,
     commissions,
     revenue: fees + commissions,
+    pdvExpenses: Number(p.pdv_expenses),
     personalIn: Number(perso.rows[0].inflow),
     personalOut: Number(perso.rows[0].outflow),
   };
@@ -86,21 +110,22 @@ export async function dashboardStats(db: Db, userId: string, from: Date, to: Dat
 export type PendingCommission = { service_id: string; service_name: string; due: number; paid: number; pending: number };
 
 /** Commissions non créditées à l'opération, moins les versements reçus (tous temps). */
-export async function pendingCommissions(db: Db, userId: string): Promise<PendingCommission[]> {
+export async function pendingCommissions(db: Db, orgId: string, posId: string | null = null): Promise<PendingCommission[]> {
+  const pos = posId ? "AND t.pos_id = $2" : "";
   const { rows } = await db.query<PendingCommission>(
     `SELECT s.id AS service_id, s.name AS service_name,
             COALESCE((SELECT SUM(commission) FROM transactions t WHERE t.service_id = s.id AND t.status = 'validated'
-                       AND t.type IN ('deposit','withdrawal') AND NOT t.commission_credited), 0) AS due,
+                       AND t.type IN ('deposit','withdrawal') AND NOT t.commission_credited ${pos}), 0) AS due,
             COALESCE((SELECT SUM(amount) FROM transactions t WHERE t.service_id = s.id AND t.status = 'validated'
-                       AND t.type = 'commission_payout'), 0) AS paid
-       FROM services s WHERE s.user_id = $1 ORDER BY s.sort_order, s.name`,
-    [userId],
+                       AND t.type = 'commission_payout' ${pos}), 0) AS paid
+       FROM services s WHERE s.org_id = $1 ORDER BY s.sort_order, s.name`,
+    posId ? [orgId, posId] : [orgId],
   );
   return rows.map((r) => ({ ...r, due: Number(r.due), paid: Number(r.paid), pending: Number(r.due) - Number(r.paid) }));
 }
 
-export async function debtTotals(db: Db, userId: string) {
-  const list = await listCommitments(db, userId, { openOnly: true });
+export async function debtTotals(db: Db, orgId: string) {
+  const list = await listCommitments(db, orgId, { openOnly: true });
   return {
     toCollect: list.filter((c) => c.direction === "receivable").reduce((s, c) => s + c.remaining, 0),
     toRepay: list.filter((c) => c.direction === "payable").reduce((s, c) => s + c.remaining, 0),
@@ -130,9 +155,16 @@ export type OperationListItem = {
   motive: string | null;
   category: string | null;
   direction: number | null;
+  pos_id: string | null;
+  pos_name: string | null;
+  origin: "online" | "offline";
+  /** Référence opérateur courante (dernière saisie, éventuellement corrigée) */
+  current_ref: string | null;
+  confirmed_at: Date | null;
 };
 
 export type OperationFilters = {
+  posId?: string | null;
   q?: string;
   type?: string;
   scope?: string;
@@ -147,9 +179,9 @@ export type OperationFilters = {
   offset?: number;
 };
 
-export async function searchOperations(db: Db, userId: string, f: OperationFilters) {
-  const params: unknown[] = [userId];
-  const where = ["t.user_id = $1"];
+export async function searchOperations(db: Db, orgId: string, f: OperationFilters) {
+  const params: unknown[] = [orgId];
+  const where = ["t.org_id = $1"];
   const add = (sql: string, v: unknown) => {
     params.push(v);
     where.push(sql.replace("?", `$${params.length}`));
@@ -159,10 +191,11 @@ export async function searchOperations(db: Db, userId: string, f: OperationFilte
     params.push(q);
     const i = params.length;
     where.push(
-      `(lower(t.reference) LIKE $${i} OR lower(COALESCE(t.external_ref,'')) LIKE $${i} OR lower(COALESCE(t.customer_name,'')) LIKE $${i}
+      `(lower(t.reference) LIKE $${i} OR lower(COALESCE(r.reference, t.external_ref,'')) LIKE $${i} OR lower(COALESCE(t.customer_name,'')) LIKE $${i}
         OR lower(COALESCE(t.customer_phone,'')) LIKE $${i} OR lower(COALESCE(p.name,'')) LIKE $${i} OR lower(COALESCE(t.motive,'')) LIKE $${i})`,
     );
   }
+  if (f.posId) add("t.pos_id = ?", f.posId);
   if (f.type) add("t.type = ?", f.type);
   if (f.scope) add("t.scope = ?", f.scope);
   if (f.serviceId) add("t.service_id = ?", f.serviceId);
@@ -180,12 +213,18 @@ export async function searchOperations(db: Db, userId: string, f: OperationFilte
       LEFT JOIN wallets w ON w.id = t.wallet_id
       LEFT JOIN wallets cw ON cw.id = t.counter_wallet_id
       LEFT JOIN persons p ON p.id = t.person_id
+      LEFT JOIN points_of_sale ps ON ps.id = t.pos_id
+      LEFT JOIN operation_confirmations oc ON oc.transaction_id = t.id
+      LEFT JOIN LATERAL (
+        SELECT reference FROM operator_references orf WHERE orf.transaction_id = t.id ORDER BY orf.set_at DESC, orf.id DESC LIMIT 1
+      ) r ON true
      WHERE ${where.join(" AND ")}`;
   const { rows } = await db.query<OperationListItem>(
     `SELECT t.id, t.reference, t.external_ref, t.type, tt.label AS type_label, t.scope, t.status, t.amount, t.fee,
             t.commission, t.cash_amount, t.occurred_at, s.name AS service_name, w.name AS wallet_name,
             cw.name AS counter_wallet_name, p.name AS person_name, t.customer_name, t.customer_phone, t.motive,
-            t.category, t.direction
+            t.category, t.direction, t.pos_id, ps.name AS pos_name, t.origin,
+            COALESCE(r.reference, t.external_ref) AS current_ref, oc.confirmed_at
        ${base}
       ORDER BY t.occurred_at DESC, t.created_at DESC
       LIMIT ${limit} OFFSET ${offset}`,

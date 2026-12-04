@@ -115,6 +115,10 @@ export type ReceiptOperation = {
   motive: string | null;
   category: string | null;
   notes: string | null;
+  /** Point de vente (reçus PDV 360, v2) */
+  posName?: string | null;
+  /** 'offline' : saisie hors connexion puis synchronisée */
+  origin?: "online" | "offline";
   commitment: {
     direction: "receivable" | "payable";
     principal: number;
@@ -124,7 +128,7 @@ export type ReceiptOperation = {
 };
 
 export type ReceiptSnapshot = {
-  v: 1;
+  v: 1 | 2;
   number: string;
   issuedAt: string;
   format: ReceiptFormat;
@@ -133,6 +137,10 @@ export type ReceiptSnapshot = {
   config: ReceiptConfig;
   operation: ReceiptOperation;
   signatures: SnapshotSignature[];
+  /** Vérification publique (QR) — absente sur un reçu provisoire hors ligne */
+  verify?: { url: string; token: string } | null;
+  /** Reçu provisoire généré sur l'appareil avant synchronisation */
+  provisional?: boolean;
 };
 
 const ALL_ON = Object.fromEntries(FIELD_KEYS.map((k) => [k, true])) as Record<FieldKey, boolean>;
@@ -154,7 +162,7 @@ export function defaultFields(kind: ReceiptKind): Record<FieldKey, boolean> {
   };
 }
 
-export function defaultConfig(kind: ReceiptKind, businessName = "MON FLUX"): ReceiptConfig {
+export function defaultConfig(kind: ReceiptKind, businessName = "PDV 360"): ReceiptConfig {
   return {
     title: RECEIPT_KIND_LABELS[kind].toUpperCase(),
     businessName,

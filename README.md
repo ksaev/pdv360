@@ -1,9 +1,14 @@
-# MON FLUX — caisse personnelle & point de vente
+# PDV 360 — by KSTA GROUP
 
-Application web personnelle (un seul compte) : dépôts/retraits mobile money, caisse personnelle,
-dettes et avances, signatures manuscrites et reçus personnalisables (58 mm, 80 mm, A5, A4, PDF, PNG).
+Gestion de points de vente Mobile Money : PDV Express (dépôt / retrait en quelques secondes, même hors connexion),
+caisses espèces et puces séparées, commissions, dépenses et avances, multi-points de vente, équipe et rôles,
+reçus vérifiables par QR code, rapports, centre d'aide et visite guidée.
 
-Stack : Next.js 16 (App Router) · TypeScript · Tailwind CSS 4 · shadcn/ui · PostgreSQL (Neon) · Better Auth · Cloudflare R2 (facultatif).
+Stack : Next.js 16 (App Router, `proxy.ts`) · React 19 · TypeScript · Tailwind CSS 4 · shadcn/ui · PostgreSQL (Neon) ·
+Better Auth · Dexie (IndexedDB) · Cloudflare R2 (facultatif).
+
+> PDV 360 est un outil de gestion indépendant. Il n'est affilié à aucun opérateur de Mobile Money et ne vérifie pas
+> techniquement les transferts des opérateurs.
 
 ## Démarrage local (sans Neon)
 
@@ -11,48 +16,50 @@ Stack : Next.js 16 (App Router) · TypeScript · Tailwind CSS 4 · shadcn/ui · 
 pnpm install
 cp .env.example .env.local      # puis remplacez BETTER_AUTH_SECRET
 pnpm run db:local                # PostgreSQL embarqué (PGlite) sur 127.0.0.1:5433 — laissez tourner
-pnpm run db:migrate              # tables Better Auth + schéma métier
+pnpm run db:migrate              # tables Better Auth + schéma métier (001 → 004)
 pnpm run dev                     # http://localhost:3200
 ```
 
-À la première ouverture, `/login` propose de créer **l'unique** compte ; toute autre inscription est refusée.
+`/login` → « Créer un compte » : chaque nouveau compte crée **son** entreprise (il en est propriétaire), avec un
+« PDV principal », une caisse espèces, une puce par opérateur et une caisse de gestion. Les membres d'équipe
+rejoignent une entreprise existante par un lien d'invitation (`/parametres/equipe`).
 
 ## Production (Neon + Vercel)
 
-1. Créez une base Neon, mettez son URL (`?sslmode=require`) dans `DATABASE_URL`.
-2. `BETTER_AUTH_SECRET` (32+ caractères aléatoires) et `BETTER_AUTH_URL` (URL publique).
-3. Facultatif : `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET` — sinon signatures et justificatifs sont stockés en base.
-4. `pnpm run db:migrate` (une fois, puis à chaque nouvelle migration), puis déploiement.
+1. `DATABASE_URL` (Neon, `?sslmode=require`), `BETTER_AUTH_SECRET` (32+ caractères), `BETTER_AUTH_URL` et `APP_URL` (URL HTTPS publique — utilisée dans les QR codes).
+2. Facultatif : `PLATFORM_ADMIN_EMAILS` (administration KSTA GROUP), `NEXT_PUBLIC_SUPPORT_WHATSAPP`, R2.
+3. **Avant chaque migration : `pnpm run db:backup`**, puis `pnpm run db:migrate`, puis déploiement. Voir [docs/EXPLOITATION.md](docs/EXPLOITATION.md).
+
+## Documentation
+
+| Document | Contenu |
+|---|---|
+| [docs/PDV360-AUDIT-ET-PLAN.md](docs/PDV360-AUDIT-ET-PLAN.md) | Audit de l'existant et plan d'évolution |
+| [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | Multi-organisation, rôles, grand livre, hors connexion, reçus et QR |
+| [docs/CHARTE-GRAPHIQUE.md](docs/CHARTE-GRAPHIQUE.md) | Logo, couleurs, typographie (version web : `/marque`) |
+| [docs/IMPRESSION.md](docs/IMPRESSION.md) | PDF, impression système, ESC/POS thermique, protocole de test |
+| [docs/ASSISTANT.md](docs/ASSISTANT.md) | Centre d'aide et assistant (documentation validée uniquement) |
+| [docs/EXPLOITATION.md](docs/EXPLOITATION.md) | Sauvegarde, restauration, migrations, variables d'environnement |
+| [docs/TESTS.md](docs/TESTS.md) | Rapport de tests et de vérification |
 
 ## Règles métier (implémentées et testées)
 
-| Opération | Caisse espèces PDV | Portefeuille électronique du service | Revenu |
+| Opération | Caisse espèces du PDV | Puce de l'opérateur (même PDV) | Revenu |
 |---|---|---|---|
 | Dépôt (montant A, frais F, commission C) | + (A + F) | − A (+ C si commission immédiate) | F + C |
 | Retrait | − (A − F) | + A (+ C si commission immédiate) | F + C |
 | Versement de commissions | — | + montant | 0 (déjà compté) |
 
-- Les soldes ne sont **jamais stockés** : solde = somme des mouvements (`cash_movements`) des opérations validées.
-- Espèces ≠ électronique, PDV ≠ personnel : chaque portefeuille a son solde ; une opération personnelle sur un portefeuille PDV est refusée.
-- Le montant transactionnel n'est jamais un bénéfice : revenu PDV = frais + commissions.
-- Double comptage impossible : clé d'idempotence par saisie + référence opérateur unique par service.
-- Aucun solde ne devient négatif (sauf « découvert autorisé » explicite sur le portefeuille).
-- Une opération validée n'est ni modifiée ni supprimée (triggers SQL) : elle est **annulée** avec motif, puis une correction liée peut être saisie. Tout est journalisé (`audit_logs`, append-only).
-- Chaque remboursement est une opération liée à l'engagement ; le sur-remboursement est refusé (verrou `FOR UPDATE`).
-- Signature : jamais automatique ; recueillie dans le récapitulatif avec case de consentement explicite ; empreinte SHA-256 conservée.
-- Reçus : instantané JSON figé (modèle + données + signatures) et empreinte SHA-256 ; modifier un modèle n'altère jamais un reçu émis (trigger d'immuabilité).
-- Toutes les écritures passent par une transaction SQL avec verrou consultatif par utilisateur.
+- Soldes **jamais stockés** : solde = somme des mouvements des opérations validées ; espèces ≠ électronique ; chaque PDV a ses propres caisses.
+- Revenu = frais + commissions ; le montant transactionnel n'est jamais un gain.
+- Double comptage impossible : clé d'idempotence (identifiant généré sur l'appareil) + référence opérateur unique par opérateur.
+- Une opération validée n'est ni modifiée ni supprimée (triggers SQL) : elle est **annulée** avec motif ; une correction liée peut être saisie.
+- Référence opérateur facultative, ajoutable plus tard ; chaque correction est motivée et historisée ; les montants ne changent jamais.
+- Statuts : Enregistrée · Synchronisée (saisie hors ligne) · Confirmée manuellement. « Vérifiée par opérateur » n'existe pas tant qu'aucune intégration officielle n'est en place.
+- Reçus : instantané figé + SHA-256 ; QR vers `/v/<jeton>` (authentique / remplacé / annulé / introuvable).
 
 ## Scripts
 
-- `pnpm test` — tests des calculs, soldes, dettes, annulations et reçus sur un vrai PostgreSQL embarqué
+- `pnpm test` — 33 tests (grand livre, isolation multi-organisation, références, confirmation, vérification QR, synchronisation, permissions, ESC/POS) sur PostgreSQL embarqué
 - `pnpm run typecheck`, `pnpm run lint`, `pnpm run build`
-
-## Arborescence
-
-- `db/migrations/` — schéma SQL (tables, contraintes, triggers d'immuabilité)
-- `lib/domain/` — règles de calcul pures (mouvements, grille tarifaire, montants)
-- `lib/ledger/` — registre : écriture transactionnelle, requêtes, reçus, initialisation
-- `app/(app)/` — écrans : tableau de bord, PDV, caisse, personnes, historique, reçus, paramètres
-- `app/recu/[id]` — reçu imprimable (impression au format exact, PDF, PNG)
-- `app/api/export` — exports PDF (pdf-lib) et Excel (exceljs)
+- `pnpm run db:backup` — export JSON de toutes les tables · `pnpm run brand` — régénère `public/brand/`

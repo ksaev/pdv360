@@ -1,0 +1,13 @@
+{
+  "appId": "com.kstagroup.pdv360",
+  "appName": "PDV 360",
+  "webDir": "public",
+  "server": {
+    "url": "https://REMPLACER-PAR-VOTRE-DOMAINE",
+    "cleartext": false,
+    "androidScheme": "https"
+  },
+  "android": {
+    "allowMixedContent": false
+  }
+}

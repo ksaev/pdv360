@@ -170,7 +170,7 @@ export function PdvForm({
   return (
     <div className="space-y-5">
       {defaults.replacesId && (
-        <div className="rounded-xl bg-amber-50 px-4 py-3 text-sm text-amber-900 ring-1 ring-amber-200">
+        <div className="rounded-xl bg-warning-soft px-4 py-3 text-sm text-warning ring-1 ring-warning/20">
           Correction de l&apos;opération annulée <strong>{defaults.replacesRef}</strong>. La nouvelle opération y sera liée.
         </div>
       )}
@@ -188,7 +188,7 @@ export function PdvForm({
             onClick={() => setOp(k)}
             className={cn(
               "flex h-16 items-center justify-center gap-2 rounded-2xl text-lg font-bold ring-1 ring-border transition-colors",
-              op === k ? (k === "deposit" ? "bg-primary text-white ring-primary" : "bg-navy text-white ring-navy") : "bg-white text-navy",
+              op === k ? (k === "deposit" ? "bg-primary text-white ring-primary" : "bg-navy text-white ring-navy") : "bg-card text-navy",
             )}
           >
             <Icon className="size-6" /> {label}
@@ -208,7 +208,7 @@ export function PdvForm({
                 type="button"
                 onClick={() => setServiceId(s.id)}
                 className={cn(
-                  "rounded-xl bg-white px-3 py-2.5 text-left ring-1 ring-border transition-shadow",
+                  "rounded-xl bg-card px-3 py-2.5 text-left ring-1 ring-border transition-shadow",
                   serviceId === s.id && "ring-3 ring-primary",
                 )}
               >
@@ -285,7 +285,7 @@ export function PdvForm({
         <ChevronDown className={cn("size-4 transition-transform", more && "rotate-180")} /> Plus d&apos;options
       </button>
       {more && (
-        <div className="grid gap-3 rounded-2xl bg-white p-4 ring-1 ring-border sm:grid-cols-2">
+        <div className="grid gap-3 rounded-2xl bg-card p-4 ring-1 ring-border sm:grid-cols-2">
           <div className="space-y-1.5">
             <Label htmlFor="when">Date et heure (vide = maintenant)</Label>
             <Input id="when" type="datetime-local" max={toLocalInput()} value={occurredAt} onChange={(e) => setOccurredAt(e.target.value)} className="h-11" />
@@ -293,7 +293,7 @@ export function PdvForm({
           {cashWallets.length > 1 && (
             <div className="space-y-1.5">
               <Label htmlFor="cash">Caisse espèces</Label>
-              <select id="cash" value={cashWalletId} onChange={(e) => setCashWalletId(e.target.value)} className="h-11 w-full rounded-lg border bg-white px-3">
+              <select id="cash" value={cashWalletId} onChange={(e) => setCashWalletId(e.target.value)} className="h-11 w-full rounded-lg border bg-card px-3">
                 {cashWallets.map((w) => (
                   <option key={w.id} value={w.id}>
                     {w.name} ({formatAmount(w.balance)})

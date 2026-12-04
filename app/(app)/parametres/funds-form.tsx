@@ -67,16 +67,16 @@ export function FundsForm({
       setAmount(null);
       setMotive("");
       setIdem(crypto.randomUUID());
-      if (correction) router.replace("/parametres#fonds");
+      if (correction) router.replace("/caisses#fonds");
       router.refresh();
     });
   }
 
-  const sel = "h-11 w-full rounded-lg border bg-white px-3";
+  const sel = "h-11 w-full rounded-lg border bg-card px-3";
   return (
     <div className="space-y-3">
       {correction && (
-        <div className="rounded-xl bg-amber-50 px-4 py-2 text-sm ring-1 ring-amber-200">
+        <div className="rounded-xl bg-warning-soft px-4 py-2 text-sm ring-1 ring-warning/20">
           Correction de <strong>{correction.reference}</strong> (annulée).
         </div>
       )}
@@ -88,7 +88,7 @@ export function FundsForm({
             ["adjustment", "Ajustement"],
           ] as const
         ).map(([k, l]) => (
-          <button key={k} type="button" onClick={() => setKind(k)} className={cn("rounded-lg px-3 py-2 text-sm font-medium", kind === k && "bg-white shadow-sm")}>
+          <button key={k} type="button" onClick={() => setKind(k)} className={cn("rounded-lg px-3 py-2 text-sm font-medium", kind === k && "bg-card shadow-sm")}>
             {l}
           </button>
         ))}
@@ -134,10 +134,10 @@ export function FundsForm({
         </div>
       </div>
       {kind === "transfer" && from && to && from.scope !== to.scope && (
-        <p className="text-xs text-amber-800">Transfert entre PDV et personnel : il est tracé comme mouvement interne (ni revenu ni dépense).</p>
+        <p className="text-xs text-warning">Transfert entre PDV et personnel : il est tracé comme mouvement interne (ni revenu ni dépense).</p>
       )}
       {confirmLabel ? (
-        <div className="flex flex-wrap items-center gap-2 rounded-xl bg-blue-50 p-3 ring-1 ring-blue-100">
+        <div className="flex flex-wrap items-center gap-2 rounded-xl bg-accent p-3 ring-1 ring-blue-100">
           <span className="text-sm">
             Confirmer : <strong>{confirmLabel}</strong> ?
           </span>

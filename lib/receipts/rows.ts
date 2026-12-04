@@ -26,7 +26,8 @@ export function receiptRows(s: ReceiptSnapshot): ReceiptRow[] {
   push("externalRef", "Réf. opérateur", o.externalRef);
   push("date", "Date", dt(o.occurredAt));
   push("operationType", "Opération", o.typeLabel);
-  push("service", "Service", o.serviceName);
+  push("service", "Opérateur", o.serviceName);
+  if (o.posName) push("wallet", "Point de vente", o.posName);
   push("customer", "Client", o.customerName);
   push("customerPhone", "Téléphone", o.customerPhone);
   push("person", "Personne", o.personName);
@@ -49,6 +50,16 @@ export function receiptRows(s: ReceiptSnapshot): ReceiptRow[] {
     push("commitment", "Reste à payer", formatAmount(c.remaining), true);
   }
   push("notes", "Observations", o.notes);
-  push("status", "Statut", o.status === "validated" ? "Validée" : "Annulée");
+  push(
+    "status",
+    "Statut",
+    s.provisional
+      ? "Enregistrée sur l'appareil — non synchronisée"
+      : o.status !== "validated"
+        ? "Annulée"
+        : o.origin === "offline"
+          ? "Enregistrée hors ligne — synchronisée"
+          : "Enregistrée",
+  );
   return rows;
 }

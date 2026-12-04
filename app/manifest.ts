@@ -2,17 +2,27 @@ import type { MetadataRoute } from "next";
 
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: "MON FLUX — Caisse & PDV",
-    short_name: "MON FLUX",
-    description: "Caisse personnelle, dépôts et retraits PDV, dettes et reçus.",
-    start_url: "/",
+    id: "/",
+    name: "PDV 360 — by KSTA GROUP",
+    short_name: "PDV 360",
+    description: "Toutes vos opérations. Un seul contrôle. Dépôts, retraits, caisses, commissions et reçus vérifiables.",
+    start_url: "/express",
+    scope: "/",
     display: "standalone",
-    background_color: "#f1f5f9",
-    theme_color: "#0b1b3f",
+    orientation: "portrait",
+    background_color: "#0B1F44",
+    theme_color: "#0B1F44",
     lang: "fr",
+    categories: ["finance", "business", "productivity"],
     icons: [
-      { src: "/icon.svg", sizes: "any", type: "image/svg+xml", purpose: "any" },
-      { src: "/icon-maskable.svg", sizes: "any", type: "image/svg+xml", purpose: "maskable" },
+      { src: "/brand/icons/icon-192.png", sizes: "192x192", type: "image/png", purpose: "any" },
+      { src: "/brand/icons/icon-512.png", sizes: "512x512", type: "image/png", purpose: "any" },
+      { src: "/brand/icons/maskable-192.png", sizes: "192x192", type: "image/png", purpose: "maskable" },
+      { src: "/brand/icons/maskable-512.png", sizes: "512x512", type: "image/png", purpose: "maskable" },
+    ],
+    shortcuts: [
+      { name: "PDV Express", url: "/express", icons: [{ src: "/brand/icons/icon-192.png", sizes: "192x192" }] },
+      { name: "Historique", url: "/historique" },
     ],
   };
 }

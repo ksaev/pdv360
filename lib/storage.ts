@@ -21,7 +21,7 @@ export const ALLOWED_MIME = ["image/png", "image/jpeg", "image/webp", "applicati
 
 export async function saveDocument(
   tx: Db,
-  userId: string,
+  orgId: string,
   doc: { transactionId: string | null; kind: "attachment" | "signature"; filename: string; mime: string; bytes: Buffer },
 ) {
   if (!ALLOWED_MIME.includes(doc.mime)) throw new Error("Type de fichier non autorisé");
@@ -32,7 +32,7 @@ export async function saveDocument(
   let storage: "r2" | "db" = "db";
   let key: string | null = null;
   if (s3) {
-    key = `${userId}/${doc.kind}/${id}`;
+    key = `${orgId}/${doc.kind}/${id}`;
     await s3.client.send(
       new PutObjectCommand({
         Bucket: s3.bucket,
@@ -45,9 +45,9 @@ export async function saveDocument(
     storage = "r2";
   }
   await tx.query(
-    `INSERT INTO documents (id, user_id, transaction_id, kind, filename, mime, size, sha256, storage, storage_key, data)
+    `INSERT INTO documents (id, org_id, transaction_id, kind, filename, mime, size, sha256, storage, storage_key, data)
      VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11)`,
-    [id, userId, doc.transactionId, doc.kind, doc.filename.slice(0, 200), doc.mime, doc.bytes.length, hash, storage, key, storage === "db" ? doc.bytes : null],
+    [id, orgId, doc.transactionId, doc.kind, doc.filename.slice(0, 200), doc.mime, doc.bytes.length, hash, storage, key, storage === "db" ? doc.bytes : null],
   );
   return { id, sha256: hash };
 }

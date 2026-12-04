@@ -180,7 +180,7 @@ export function CaisseForm({
   return (
     <div className="space-y-5">
       {defaults.replacesId && (
-        <div className="rounded-xl bg-amber-50 px-4 py-3 text-sm text-amber-900 ring-1 ring-amber-200">
+        <div className="rounded-xl bg-warning-soft px-4 py-3 text-sm text-warning ring-1 ring-warning/20">
           Correction de l&apos;opération annulée <strong>{defaults.replacesRef}</strong>.
         </div>
       )}
@@ -194,7 +194,7 @@ export function CaisseForm({
               setIsDebt(false);
             }}
             className={cn(
-              "flex items-center gap-3 rounded-2xl bg-white p-3 text-left ring-1 ring-border transition-colors",
+              "flex items-center gap-3 rounded-2xl bg-card p-3 text-left ring-1 ring-border transition-colors",
               type === t.key && "bg-navy text-white ring-navy",
             )}
           >
@@ -211,7 +211,7 @@ export function CaisseForm({
         <div className="space-y-2">
           <Label>Engagement remboursé</Label>
           {openCommitments.length === 0 ? (
-            <p className="rounded-xl bg-white p-4 text-sm text-muted-foreground ring-1 ring-border">Aucun engagement en cours.</p>
+            <p className="rounded-xl bg-card p-4 text-sm text-muted-foreground ring-1 ring-border">Aucun engagement en cours.</p>
           ) : (
             <div className="grid gap-2">
               {openCommitments.map((c) => (
@@ -222,7 +222,7 @@ export function CaisseForm({
                     setCommitmentId(c.id);
                     setAmount(c.remaining);
                   }}
-                  className={cn("flex items-center justify-between rounded-xl bg-white px-4 py-3 text-left ring-1 ring-border", commitmentId === c.id && "ring-3 ring-primary")}
+                  className={cn("flex items-center justify-between rounded-xl bg-card px-4 py-3 text-left ring-1 ring-border", commitmentId === c.id && "ring-3 ring-primary")}
                 >
                   <div>
                     <div className="font-semibold">{c.person_name}</div>
@@ -251,7 +251,7 @@ export function CaisseForm({
       <div className="grid gap-3 sm:grid-cols-2">
         <div className="space-y-1.5">
           <Label htmlFor="wallet">Portefeuille personnel</Label>
-          <select id="wallet" value={walletId} onChange={(e) => setWalletId(e.target.value)} className="h-12 w-full rounded-lg border bg-white px-3 text-base">
+          <select id="wallet" value={walletId} onChange={(e) => setWalletId(e.target.value)} className="h-12 w-full rounded-lg border bg-card px-3 text-base">
             {wallets.map((w) => (
               <option key={w.id} value={w.id}>
                 {w.name} — {formatAmount(w.balance)}
@@ -267,7 +267,7 @@ export function CaisseForm({
               id="person"
               value={personId}
               onChange={(e) => setPersonId(e.target.value)}
-              className="h-12 w-full rounded-lg border bg-white px-3 text-base"
+              className="h-12 w-full rounded-lg border bg-card px-3 text-base"
             >
               <option value="">— Nouvelle personne / aucune —</option>
               {persons.map((p) => (
@@ -289,7 +289,7 @@ export function CaisseForm({
       )}
 
       {(type === "received" || type === "transfer_for_other") && (
-        <label className="flex items-center gap-3 rounded-xl bg-white p-3 ring-1 ring-border">
+        <label className="flex items-center gap-3 rounded-xl bg-card p-3 ring-1 ring-border">
           <input type="checkbox" checked={isDebt} onChange={(e) => setIsDebt(e.target.checked)} className="size-5 accent-[#1d4ed8]" />
           <span className="text-sm">
             {type === "received" ? (
@@ -321,7 +321,7 @@ export function CaisseForm({
                 key={c}
                 type="button"
                 onClick={() => setCategory(c)}
-                className={cn("rounded-full bg-white px-3.5 py-1.5 text-sm ring-1 ring-border", category === c && "bg-primary text-white ring-primary")}
+                className={cn("rounded-full bg-card px-3.5 py-1.5 text-sm ring-1 ring-border", category === c && "bg-primary text-white ring-primary")}
               >
                 {c}
               </button>

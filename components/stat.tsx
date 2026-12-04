@@ -17,7 +17,7 @@ export function Stat({
   return (
     <div
       className={cn(
-        "rounded-2xl bg-white p-4 shadow-sm ring-1 ring-border",
+        "rounded-2xl bg-card p-4 shadow-sm ring-1 ring-border",
         tone === "dark" && "bg-navy text-white ring-navy",
         tone === "brand" && "bg-primary text-white ring-primary",
       )}

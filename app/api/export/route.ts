@@ -1,6 +1,7 @@
 import ExcelJS from "exceljs";
 import { PDFDocument, StandardFonts, rgb, type PDFFont, type PDFPage } from "pdf-lib";
-import { getUser } from "@/lib/auth";
+import { getContext, scopePos } from "@/lib/tenancy/context";
+import { can } from "@/lib/tenancy/permissions";
 import { db } from "@/lib/db";
 import { searchOperations, type OperationListItem } from "@/lib/ledger/queries";
 import { parseOperationFilters } from "@/lib/filters";
@@ -11,23 +12,24 @@ import { audit } from "@/lib/ledger/core";
 const MAX_ROWS = 5000;
 
 export async function GET(req: Request) {
-  const user = await getUser();
-  if (!user) return new Response("Non autorisé", { status: 401 });
+  const ctx = await getContext();
+  if (!ctx) return new Response("Non autorisé", { status: 401 });
+  if (!can(ctx.role, "report.export")) return new Response("Export réservé aux propriétaires et gérants", { status: 403 });
   const url = new URL(req.url);
   const sp = Object.fromEntries(url.searchParams) as Record<string, string>;
   const { filters, period } = parseOperationFilters(sp);
-  const { items, total } = await searchOperations(db, user.id, { ...filters, limit: MAX_ROWS });
-  const settings = await db.query(`SELECT business_name FROM app_settings WHERE user_id = $1`, [user.id]);
-  const business = settings.rows[0]?.business_name ?? "MON FLUX";
+  const { items, total } = await searchOperations(db, ctx.orgId, { ...filters, posId: scopePos(ctx, sp.pos ?? (can(ctx.role, "pos.all") && !ctx.posLocked ? "all" : undefined)), limit: MAX_ROWS });
+  const settings = await db.query(`SELECT business_name FROM app_settings WHERE org_id = $1`, [ctx.orgId]);
+  const business = settings.rows[0]?.business_name ?? "PDV 360";
   const stamp = new Date().toISOString().slice(0, 10);
-  await audit(db, user.id, "report.export", "report", null, { format: sp.format, filters: sp, rows: items.length });
+  await audit(db, ctx.orgId, "report.export", "report", null, { format: sp.format, filters: sp, rows: items.length });
 
   if (sp.format === "xlsx") {
     const buf = await toExcel(items, total, business, period.label);
     return new Response(new Uint8Array(buf), {
       headers: {
         "Content-Type": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-        "Content-Disposition": `attachment; filename="mon-flux-operations-${stamp}.xlsx"`,
+        "Content-Disposition": `attachment; filename="pdv360-operations-${stamp}.xlsx"`,
         "Cache-Control": "private, no-store",
       },
     });
@@ -36,7 +38,7 @@ export async function GET(req: Request) {
   return new Response(new Uint8Array(pdf), {
     headers: {
       "Content-Type": "application/pdf",
-      "Content-Disposition": `${sp.print ? "inline" : "attachment"}; filename="mon-flux-operations-${stamp}.pdf"`,
+      "Content-Disposition": `${sp.print ? "inline" : "attachment"}; filename="pdv360-operations-${stamp}.pdf"`,
       "Cache-Control": "private, no-store",
     },
   });
@@ -46,7 +48,7 @@ type Totals = { count: number; volume: number; fees: number; commissions: number
 
 async function toExcel(items: OperationListItem[], total: Totals, business: string, label: string) {
   const wb = new ExcelJS.Workbook();
-  wb.creator = "MON FLUX";
+  wb.creator = "PDV 360";
   wb.created = new Date();
   const ws = wb.addWorksheet("Opérations", { views: [{ state: "frozen", ySplit: 4 }] });
   ws.addRow([`${business} — Opérations`]).font = { bold: true, size: 14 };
@@ -113,7 +115,7 @@ function safe(s: string) {
 async function toPdf(items: OperationListItem[], total: Totals, business: string, label: string, truncated: boolean) {
   const doc = await PDFDocument.create();
   doc.setTitle(`${business} — Opérations`);
-  doc.setCreator("MON FLUX");
+  doc.setCreator("PDV 360");
   const font = await doc.embedFont(StandardFonts.Helvetica);
   const bold = await doc.embedFont(StandardFonts.HelveticaBold);
   const W = 842;

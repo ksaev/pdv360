@@ -34,6 +34,12 @@ export type RecordInput = {
   occurredAt?: Date | null;
   sign?: 1 | -1;
   replacesId?: string | null;
+  /** PDV de l'opération (obligatoire pour les opérations PDV). */
+  posId?: string | null;
+  /** 'offline' si saisie hors connexion puis synchronisée. */
+  origin?: "online" | "offline";
+  deviceId?: string | null;
+  clientCreatedAt?: Date | null;
 };
 
 export type TransactionRow = Row & {
@@ -46,17 +52,17 @@ export type TransactionRow = Row & {
   created?: boolean;
 };
 
-/** Sérialise les écritures d'un même utilisateur (évite toute double imputation concurrente). */
-export async function lockLedger(tx: Db, userId: string) {
-  await tx.query("SELECT pg_advisory_xact_lock(hashtext($1))", [`ledger:${userId}`]);
+/** Sérialise les écritures d'une même organisation (évite toute double imputation concurrente). */
+export async function lockLedger(tx: Db, orgId: string) {
+  await tx.query("SELECT pg_advisory_xact_lock(hashtext($1))", [`ledger:${orgId}`]);
 }
 
-export async function nextNumber(tx: Db, userId: string, key: string): Promise<number> {
+export async function nextNumber(tx: Db, orgId: string, key: string): Promise<number> {
   const { rows } = await tx.query<{ value: number }>(
-    `INSERT INTO counters (user_id, key, value) VALUES ($1, $2, 1)
-     ON CONFLICT (user_id, key) DO UPDATE SET value = counters.value + 1
+    `INSERT INTO counters (org_id, key, value) VALUES ($1, $2, 1)
+     ON CONFLICT (org_id, key) DO UPDATE SET value = counters.value + 1
      RETURNING value`,
-    [userId, key],
+    [orgId, key],
   );
   return Number(rows[0].value);
 }
@@ -67,15 +73,15 @@ export function formatReference(prefix: string, year: number, n: number) {
 
 export async function audit(
   tx: Db,
-  userId: string,
+  orgId: string,
   action: string,
   entity: string,
   entityId: string | null,
   data?: unknown,
 ) {
   await tx.query(
-    `INSERT INTO audit_logs (user_id, action, entity, entity_id, data) VALUES ($1,$2,$3,$4,$5)`,
-    [userId, action, entity, entityId, data === undefined ? null : JSON.stringify(data)],
+    `INSERT INTO audit_logs (org_id, action, entity, entity_id, data) VALUES ($1,$2,$3,$4,$5)`,
+    [orgId, action, entity, entityId, data === undefined ? null : JSON.stringify(data)],
   );
 }
 
@@ -85,61 +91,64 @@ type WalletRow = {
   kind: "cash" | "electronic";
   scope: "pdv" | "personal";
   service_id: string | null;
+  pos_id: string | null;
   allow_negative: boolean;
   active: boolean;
 };
 
-async function getWallet(tx: Db, userId: string, id: string | null | undefined): Promise<WalletRow> {
+const WALLET_COLS = "id, name, kind, scope, service_id, pos_id, allow_negative, active";
+
+async function getWallet(tx: Db, orgId: string, id: string | null | undefined): Promise<WalletRow> {
   if (!id) throw new BusinessError("Portefeuille requis");
   const { rows } = await tx.query<WalletRow>(
-    `SELECT id, name, kind, scope, service_id, allow_negative, active FROM wallets WHERE id = $1 AND user_id = $2`,
-    [id, userId],
+    `SELECT ${WALLET_COLS} FROM wallets WHERE id = $1 AND org_id = $2`,
+    [id, orgId],
   );
   if (!rows[0]) throw new BusinessError("Portefeuille introuvable");
   if (!rows[0].active) throw new BusinessError(`Le portefeuille « ${rows[0].name} » est désactivé`);
   return rows[0];
 }
 
-async function defaultPdvCash(tx: Db, userId: string): Promise<WalletRow> {
+async function defaultPdvCash(tx: Db, orgId: string, posId: string): Promise<WalletRow> {
   const { rows } = await tx.query<WalletRow>(
-    `SELECT id, name, kind, scope, service_id, allow_negative, active FROM wallets
-     WHERE user_id = $1 AND scope = 'pdv' AND kind = 'cash' AND active ORDER BY sort_order, created_at LIMIT 1`,
-    [userId],
+    `SELECT ${WALLET_COLS} FROM wallets
+     WHERE org_id = $1 AND pos_id = $2 AND scope = 'pdv' AND kind = 'cash' AND active ORDER BY sort_order, created_at LIMIT 1`,
+    [orgId, posId],
   );
-  if (!rows[0]) throw new BusinessError("Aucune caisse espèces PDV active : créez-en une dans Paramètres");
+  if (!rows[0]) throw new BusinessError("Aucune caisse espèces active pour ce point de vente");
   return rows[0];
 }
 
-async function serviceFloat(tx: Db, userId: string, serviceId: string): Promise<WalletRow> {
+async function serviceFloat(tx: Db, orgId: string, posId: string, serviceId: string): Promise<WalletRow> {
   const { rows } = await tx.query<WalletRow>(
-    `SELECT id, name, kind, scope, service_id, allow_negative, active FROM wallets
-     WHERE user_id = $1 AND scope = 'pdv' AND service_id = $2`,
-    [userId, serviceId],
+    `SELECT ${WALLET_COLS} FROM wallets
+     WHERE org_id = $1 AND pos_id = $2 AND scope = 'pdv' AND service_id = $3`,
+    [orgId, posId, serviceId],
   );
-  if (!rows[0]) throw new BusinessError("Aucun portefeuille électronique PDV pour ce service");
+  if (!rows[0]) throw new BusinessError("Aucune puce de cet opérateur pour ce point de vente");
   if (!rows[0].active) throw new BusinessError(`Le portefeuille « ${rows[0].name} » est désactivé`);
   return rows[0];
 }
 
-async function getService(tx: Db, userId: string, serviceId: string | null | undefined) {
+async function getService(tx: Db, orgId: string, serviceId: string | null | undefined) {
   if (!serviceId) throw new BusinessError("Service requis");
   const { rows } = await tx.query<{ id: string; name: string; commission_settlement: string; active: boolean }>(
-    `SELECT id, name, commission_settlement, active FROM services WHERE id = $1 AND user_id = $2`,
-    [serviceId, userId],
+    `SELECT id, name, commission_settlement, active FROM services WHERE id = $1 AND org_id = $2`,
+    [serviceId, orgId],
   );
   if (!rows[0]) throw new BusinessError("Service introuvable");
   if (!rows[0].active) throw new BusinessError(`Le service « ${rows[0].name} » est désactivé`);
   return rows[0];
 }
 
-async function getPerson(tx: Db, userId: string, personId: string | null | undefined, required: boolean) {
+async function getPerson(tx: Db, orgId: string, personId: string | null | undefined, required: boolean) {
   if (!personId) {
     if (required) throw new BusinessError("Personne requise pour cette opération");
     return null;
   }
   const { rows } = await tx.query<{ id: string; name: string }>(
-    `SELECT id, name FROM persons WHERE id = $1 AND user_id = $2`,
-    [personId, userId],
+    `SELECT id, name FROM persons WHERE id = $1 AND org_id = $2`,
+    [personId, orgId],
   );
   if (!rows[0]) throw new BusinessError("Personne introuvable");
   return rows[0];
@@ -171,18 +180,18 @@ export type CommitmentBalance = {
   created_at: string;
 };
 
-export async function commitmentBalance(tx: Db, userId: string, commitmentId: string): Promise<CommitmentBalance | null> {
-  const list = await listCommitments(tx, userId, { commitmentId, includeVoided: true });
+export async function commitmentBalance(tx: Db, orgId: string, commitmentId: string): Promise<CommitmentBalance | null> {
+  const list = await listCommitments(tx, orgId, { commitmentId, includeVoided: true });
   return list[0] ?? null;
 }
 
 export async function listCommitments(
   db: Db,
-  userId: string,
+  orgId: string,
   opts: { personId?: string; commitmentId?: string; includeVoided?: boolean; openOnly?: boolean } = {},
 ): Promise<CommitmentBalance[]> {
-  const params: unknown[] = [userId];
-  const where: string[] = ["c.user_id = $1"];
+  const params: unknown[] = [orgId];
+  const where: string[] = ["c.org_id = $1"];
   if (opts.personId) {
     params.push(opts.personId);
     where.push(`c.person_id = $${params.length}`);
@@ -233,13 +242,13 @@ function mapPgError(e: unknown): never {
  * Enregistre une opération validée et ses mouvements. Doit être appelée dans
  * une transaction SQL (withTx). Idempotente sur idempotencyKey.
  */
-export async function recordOperation(tx: Db, userId: string, input: RecordInput): Promise<TransactionRow> {
-  await lockLedger(tx, userId);
+export async function recordOperation(tx: Db, orgId: string, input: RecordInput): Promise<TransactionRow> {
+  await lockLedger(tx, orgId);
 
   // Idempotence : une double soumission renvoie l'opération existante.
   const existing = await tx.query<TransactionRow>(
-    `SELECT * FROM transactions WHERE user_id = $1 AND idempotency_key = $2`,
-    [userId, input.idempotencyKey],
+    `SELECT * FROM transactions WHERE org_id = $1 AND idempotency_key = $2`,
+    [orgId, input.idempotencyKey],
   );
   if (existing.rows[0]) return { ...existing.rows[0], created: false };
 
@@ -256,16 +265,23 @@ export async function recordOperation(tx: Db, userId: string, input: RecordInput
   let commitmentDirection: "receivable" | "payable" | null = null;
   let commitmentId: string | null = null;
   let movementInput: MovementInput;
+  let txScope: string = scope;
+  let posId: string | null = null;
+  const requirePos = () => {
+    if (!input.posId) throw new BusinessError("Point de vente requis pour cette opération");
+    return input.posId;
+  };
 
   switch (type) {
     case "deposit":
     case "withdrawal": {
-      const service = await getService(tx, userId, input.serviceId);
+      const service = await getService(tx, orgId, input.serviceId);
       serviceId = service.id;
-      const float = await serviceFloat(tx, userId, service.id);
-      const cash = input.walletId ? await getWallet(tx, userId, input.walletId) : await defaultPdvCash(tx, userId);
-      if (cash.scope !== "pdv" || cash.kind !== "cash")
-        throw new BusinessError("Les opérations PDV utilisent une caisse espèces PDV");
+      posId = requirePos();
+      const float = await serviceFloat(tx, orgId, posId, service.id);
+      const cash = input.walletId ? await getWallet(tx, orgId, input.walletId) : await defaultPdvCash(tx, orgId, posId);
+      if (cash.scope !== "pdv" || cash.kind !== "cash" || cash.pos_id !== posId)
+        throw new BusinessError("Les opérations PDV utilisent la caisse espèces de ce point de vente");
       fee = input.fee ?? 0;
       commission = input.commission ?? 0;
       commissionCredited = input.commissionCredited ?? service.commission_settlement === "instant";
@@ -284,10 +300,11 @@ export async function recordOperation(tx: Db, userId: string, input: RecordInput
       break;
     }
     case "commission_payout": {
-      const service = await getService(tx, userId, input.serviceId);
+      const service = await getService(tx, orgId, input.serviceId);
       serviceId = service.id;
-      const w = input.walletId ? await getWallet(tx, userId, input.walletId) : await serviceFloat(tx, userId, service.id);
-      if (w.scope !== "pdv") throw new BusinessError("Les commissions sont versées sur un portefeuille PDV");
+      posId = requirePos();
+      const w = input.walletId ? await getWallet(tx, orgId, input.walletId) : await serviceFloat(tx, orgId, posId, service.id);
+      if (w.scope !== "pdv" || w.pos_id !== posId) throw new BusinessError("Les commissions sont versées sur une puce de ce point de vente");
       walletId = w.id;
       personId = null;
       movementInput = { type, amount, walletId: w.id };
@@ -298,15 +315,20 @@ export async function recordOperation(tx: Db, userId: string, input: RecordInput
     case "expense":
     case "advance":
     case "transfer_for_other": {
-      const w = await getWallet(tx, userId, input.walletId);
-      if (w.scope !== "personal")
-        throw new BusinessError("Les opérations personnelles utilisent un portefeuille personnel (séparation PDV / personnel)");
+      const w = await getWallet(tx, orgId, input.walletId);
+      if (type === "expense" && w.scope === "pdv") {
+        // Dépense du point de vente : payée depuis une caisse ou une puce de CE PDV.
+        posId = requirePos();
+        if (w.pos_id !== posId) throw new BusinessError("Ce portefeuille n'appartient pas au point de vente actif");
+        txScope = "pdv";
+      } else if (w.scope !== "personal")
+        throw new BusinessError("Cette opération utilise la caisse de gestion (séparation PDV / gestion)");
       walletId = w.id;
       if (type === "advance") commitmentDirection = "receivable";
       else if (type === "received" && input.createCommitment === "payable") commitmentDirection = "payable";
       else if (type === "transfer_for_other" && input.createCommitment === "receivable") commitmentDirection = "receivable";
       else if (input.createCommitment) throw new BusinessError("Engagement non applicable à ce type d'opération");
-      const person = await getPerson(tx, userId, personId, commitmentDirection !== null);
+      const person = await getPerson(tx, orgId, personId, commitmentDirection !== null);
       personId = person?.id ?? null;
       movementInput = { type, amount, walletId: w.id };
       break;
@@ -314,18 +336,18 @@ export async function recordOperation(tx: Db, userId: string, input: RecordInput
     case "repayment": {
       if (!input.commitmentId) throw new BusinessError("Engagement à rembourser requis");
       // Verrouille l'engagement pour empêcher un sur-remboursement concurrent.
-      const lock = await tx.query(`SELECT id FROM commitments WHERE id = $1 AND user_id = $2 FOR UPDATE`, [
+      const lock = await tx.query(`SELECT id FROM commitments WHERE id = $1 AND org_id = $2 FOR UPDATE`, [
         input.commitmentId,
-        userId,
+        orgId,
       ]);
       if (!lock.rows[0]) throw new BusinessError("Engagement introuvable");
-      const c = await commitmentBalance(tx, userId, input.commitmentId);
+      const c = await commitmentBalance(tx, orgId, input.commitmentId);
       if (!c) throw new BusinessError("Engagement introuvable");
       if (c.origin_status !== "validated") throw new BusinessError("L'opération d'origine de cet engagement est annulée");
       if (c.remaining <= 0) throw new BusinessError("Cet engagement est déjà soldé");
       if (amount > c.remaining)
         throw new BusinessError(`Le remboursement dépasse le solde restant (${c.remaining.toLocaleString("fr-FR")} F)`);
-      const w = await getWallet(tx, userId, input.walletId);
+      const w = await getWallet(tx, orgId, input.walletId);
       if (w.scope !== "personal") throw new BusinessError("Un remboursement personnel utilise un portefeuille personnel");
       walletId = w.id;
       personId = c.person_id;
@@ -334,18 +356,21 @@ export async function recordOperation(tx: Db, userId: string, input: RecordInput
       break;
     }
     case "transfer": {
-      const from = await getWallet(tx, userId, input.walletId);
-      const to = await getWallet(tx, userId, input.counterWalletId);
+      const from = await getWallet(tx, orgId, input.walletId);
+      const to = await getWallet(tx, orgId, input.counterWalletId);
+      if (from.id === to.id) throw new BusinessError("Choisissez deux portefeuilles différents");
       walletId = from.id;
       counterWalletId = to.id;
+      posId = from.pos_id ?? to.pos_id;
       personId = null;
       movementInput = { type, amount, fromWalletId: from.id, toWalletId: to.id };
       break;
     }
     case "opening":
     case "adjustment": {
-      const w = await getWallet(tx, userId, input.walletId);
+      const w = await getWallet(tx, orgId, input.walletId);
       walletId = w.id;
+      posId = w.pos_id;
       personId = null;
       if (type === "adjustment" && !input.motive?.trim())
         throw new BusinessError("Un ajustement exige un motif");
@@ -358,13 +383,13 @@ export async function recordOperation(tx: Db, userId: string, input: RecordInput
 
   const computed = computeMovements(movementInput);
   const occurredAt = input.occurredAt ?? new Date();
-  const n = await nextNumber(tx, userId, `op:${occurredAt.getFullYear()}`);
+  const n = await nextNumber(tx, orgId, `op:${occurredAt.getFullYear()}`);
   const reference = formatReference("OP", occurredAt.getFullYear(), n);
   const id = newId("tx");
   const direction = type === "opening" || type === "adjustment" ? (input.sign === -1 ? -1 : 1) : null;
 
   if (input.replacesId) {
-    const r = await tx.query(`SELECT status FROM transactions WHERE id = $1 AND user_id = $2`, [input.replacesId, userId]);
+    const r = await tx.query(`SELECT status FROM transactions WHERE id = $1 AND org_id = $2`, [input.replacesId, orgId]);
     if (!r.rows[0]) throw new BusinessError("Opération corrigée introuvable");
     if (r.rows[0].status !== "voided")
       throw new BusinessError("Annulez d'abord l'opération à corriger avant d'enregistrer sa correction");
@@ -372,18 +397,19 @@ export async function recordOperation(tx: Db, userId: string, input: RecordInput
 
   try {
     await tx.query(
-      `INSERT INTO transactions (id, user_id, reference, external_ref, idempotency_key, type, scope, amount, fee,
+      `INSERT INTO transactions (id, org_id, reference, external_ref, idempotency_key, type, scope, amount, fee,
          commission, commission_credited, cash_amount, direction, service_id, wallet_id, counter_wallet_id, person_id,
-         commitment_id, customer_name, customer_phone, category, motive, notes, occurred_at, replaces_id)
-       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21,$22,$23,$24,$25)`,
+         commitment_id, customer_name, customer_phone, category, motive, notes, occurred_at, replaces_id,
+         pos_id, origin, device_id, client_created_at)
+       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21,$22,$23,$24,$25,$26,$27,$28,$29)`,
       [
         id,
-        userId,
+        orgId,
         reference,
         input.externalRef?.trim() || null,
         input.idempotencyKey,
         type,
-        scope,
+        txScope,
         amount,
         fee,
         commission,
@@ -402,6 +428,10 @@ export async function recordOperation(tx: Db, userId: string, input: RecordInput
         input.notes?.trim() || null,
         occurredAt,
         input.replacesId ?? null,
+        posId,
+        input.origin ?? "online",
+        input.deviceId ?? null,
+        input.clientCreatedAt ?? null,
       ],
     );
   } catch (e) {
@@ -420,17 +450,17 @@ export async function recordOperation(tx: Db, userId: string, input: RecordInput
   // Aucun portefeuille ne peut passer en négatif (sauf autorisation explicite).
   await assertNonNegative(
     tx,
-    userId,
+    orgId,
     computed.movements.filter((m) => m.amount < 0).map((m) => m.walletId),
   );
 
   if (commitmentDirection) {
     await tx.query(
-      `INSERT INTO commitments (id, user_id, person_id, direction, principal, origin_transaction_id, label, due_date)
+      `INSERT INTO commitments (id, org_id, person_id, direction, principal, origin_transaction_id, label, due_date)
        VALUES ($1,$2,$3,$4,$5,$6,$7,$8)`,
       [
         newId("cm"),
-        userId,
+        orgId,
         personId,
         commitmentDirection,
         amount,
@@ -449,7 +479,7 @@ export async function recordOperation(tx: Db, userId: string, input: RecordInput
     ]);
   }
 
-  await audit(tx, userId, "transaction.create", "transaction", id, {
+  await audit(tx, orgId, "transaction.create", "transaction", id, {
     reference,
     type,
     amount,
@@ -457,15 +487,17 @@ export async function recordOperation(tx: Db, userId: string, input: RecordInput
     commission,
     movements: computed.movements,
     replacesId: input.replacesId ?? null,
+    posId,
+    origin: input.origin ?? "online",
   });
 
   const { rows } = await tx.query<TransactionRow>(`SELECT * FROM transactions WHERE id = $1`, [id]);
   return { ...rows[0], created: true };
 }
 
-async function assertNonNegative(tx: Db, userId: string, walletIds: string[]) {
+async function assertNonNegative(tx: Db, orgId: string, walletIds: string[]) {
   for (const wid of [...new Set(walletIds)]) {
-    const w = await getWallet(tx, userId, wid).catch(async () => {
+    const w = await getWallet(tx, orgId, wid).catch(async () => {
       const { rows } = await tx.query<WalletRow>(`SELECT * FROM wallets WHERE id = $1`, [wid]);
       return rows[0];
     });
@@ -480,12 +512,12 @@ async function assertNonNegative(tx: Db, userId: string, walletIds: string[]) {
 }
 
 /** Annule une opération validée (jamais de suppression). Motif obligatoire, tracé. */
-export async function voidOperation(tx: Db, userId: string, transactionId: string, reason: string) {
+export async function voidOperation(tx: Db, orgId: string, transactionId: string, reason: string) {
   if (!reason?.trim() || reason.trim().length < 3) throw new BusinessError("Indiquez le motif de l'annulation");
-  await lockLedger(tx, userId);
+  await lockLedger(tx, orgId);
   const { rows } = await tx.query<TransactionRow>(
-    `SELECT * FROM transactions WHERE id = $1 AND user_id = $2 FOR UPDATE`,
-    [transactionId, userId],
+    `SELECT * FROM transactions WHERE id = $1 AND org_id = $2 FOR UPDATE`,
+    [transactionId, orgId],
   );
   const t = rows[0];
   if (!t) throw new BusinessError("Opération introuvable");
@@ -504,7 +536,8 @@ export async function voidOperation(tx: Db, userId: string, transactionId: strin
   }
 
   await tx.query(
-    `UPDATE transactions SET status = 'voided', voided_at = now(), void_reason = $2 WHERE id = $1`,
+    `UPDATE transactions SET status = 'voided', voided_at = now(), void_reason = $2,
+            voided_by = NULLIF(current_setting('app.actor_id', true), '') WHERE id = $1`,
     [t.id, reason.trim()],
   );
 
@@ -515,11 +548,11 @@ export async function voidOperation(tx: Db, userId: string, transactionId: strin
   // Retirer une entrée de fonds peut rendre un solde négatif : on le refuse.
   await assertNonNegative(
     tx,
-    userId,
+    orgId,
     mv.rows.filter((m) => Number(m.amount) > 0).map((m) => m.wallet_id),
   );
 
-  await audit(tx, userId, "transaction.void", "transaction", t.id, {
+  await audit(tx, orgId, "transaction.void", "transaction", t.id, {
     reference: t.reference,
     reason: reason.trim(),
     before: { status: t.status, amount: t.amount, type: t.type },

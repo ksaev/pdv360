@@ -12,7 +12,8 @@ function subtitle(op: OperationListItem) {
   const parts = [
     op.service_name,
     op.person_name ?? op.customer_name,
-    op.external_ref ? `Réf. ${op.external_ref}` : null,
+    op.current_ref ? `Réf. op. ${op.current_ref}` : null,
+    op.pos_name,
     op.motive,
     op.type === "transfer" ? `${op.wallet_name} → ${op.counter_wallet_name}` : null,
     op.type === "opening" || op.type === "adjustment" ? op.wallet_name : null,
@@ -21,9 +22,9 @@ function subtitle(op: OperationListItem) {
 }
 
 export function OperationList({ items, empty = "Aucune opération" }: { items: OperationListItem[]; empty?: string }) {
-  if (items.length === 0) return <div className="rounded-2xl bg-white p-8 text-center text-sm text-muted-foreground ring-1 ring-border">{empty}</div>;
+  if (items.length === 0) return <div className="rounded-2xl bg-card p-8 text-center text-sm text-muted-foreground ring-1 ring-border">{empty}</div>;
   return (
-    <ul className="divide-y overflow-hidden rounded-2xl bg-white shadow-sm ring-1 ring-border">
+    <ul className="divide-y overflow-hidden rounded-2xl bg-card shadow-sm ring-1 ring-border">
       {items.map((op) => {
         const voided = op.status === "voided";
         const Icon = op.type === "transfer" ? ArrowLeftRight : IN_TYPES.includes(op.type) ? ArrowDownLeft : ArrowUpRight;
@@ -33,7 +34,7 @@ export function OperationList({ items, empty = "Aucune opération" }: { items: O
               <div
                 className={cn(
                   "grid size-10 shrink-0 place-items-center rounded-xl",
-                  op.scope === "pdv" ? "bg-blue-50 text-primary" : op.scope === "personal" ? "bg-slate-100 text-navy" : "bg-amber-50 text-amber-700",
+                  op.scope === "pdv" ? "bg-accent text-primary" : op.scope === "personal" ? "bg-muted text-navy" : "bg-warning-soft text-warning",
                 )}
               >
                 <Icon className="size-5" />
@@ -41,7 +42,9 @@ export function OperationList({ items, empty = "Aucune opération" }: { items: O
               <div className="min-w-0 flex-1">
                 <div className="flex items-center gap-2">
                   <span className={cn("font-semibold", voided && "line-through opacity-60")}>{op.type_label}</span>
-                  {voided && <span className="rounded bg-red-100 px-1.5 py-0.5 text-[10px] font-bold text-red-700 uppercase">Annulée</span>}
+                  {voided && <span className="rounded bg-danger-soft px-1.5 py-0.5 text-[10px] font-bold text-danger uppercase">Annulée</span>}
+                  {!voided && op.origin === "offline" && <span className="rounded bg-accent px-1.5 py-0.5 text-[10px] font-bold text-primary uppercase">Synchronisée</span>}
+                  {!voided && op.confirmed_at && <span className="rounded bg-success-soft px-1.5 py-0.5 text-[10px] font-bold text-success uppercase">Confirmée</span>}
                 </div>
                 <div className="truncate text-xs text-muted-foreground">
                   {op.reference} · {formatDateTime(op.occurred_at)}

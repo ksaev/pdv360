@@ -75,7 +75,7 @@ export function ConfirmOperation({
         </div>
 
         <div className="flex-1 space-y-4 overflow-y-auto p-5">
-          <dl className="divide-y rounded-2xl bg-white ring-1 ring-border">
+          <dl className="divide-y rounded-2xl bg-card ring-1 ring-border">
             {lines.map((l) => (
               <div key={l.label} className="flex items-baseline justify-between gap-4 px-4 py-2.5">
                 <dt className="text-sm text-muted-foreground">{l.label}</dt>
@@ -95,7 +95,7 @@ export function ConfirmOperation({
           </dl>
 
           {flows.length > 0 && (
-            <div className="rounded-2xl bg-blue-50 p-4 ring-1 ring-blue-100">
+            <div className="rounded-2xl bg-accent p-4 ring-1 ring-blue-100">
               <div className="mb-2 text-xs font-semibold tracking-wide text-primary uppercase">Effet sur vos soldes</div>
               <ul className="space-y-1">
                 {flows.map((f) => (
@@ -114,7 +114,7 @@ export function ConfirmOperation({
               onClick={() => setWithSig(true)}
               className={cn(
                 "flex w-full items-center gap-3 rounded-2xl border-2 border-dashed px-4 py-3 text-left",
-                signatureSuggested ? "border-primary/50 bg-blue-50/50" : "border-border",
+                signatureSuggested ? "border-primary/50 bg-accent/50" : "border-border",
               )}
             >
               <PenLine className="size-6 text-primary" />
@@ -126,7 +126,7 @@ export function ConfirmOperation({
               </div>
             </button>
           ) : (
-            <div className="space-y-3 rounded-2xl bg-white p-4 ring-1 ring-border">
+            <div className="space-y-3 rounded-2xl bg-card p-4 ring-1 ring-border">
               <div className="flex items-center justify-between">
                 <div className="font-semibold">Signature manuscrite</div>
                 <button
@@ -164,7 +164,7 @@ export function ConfirmOperation({
           </label>
         </div>
 
-        <div className="grid grid-cols-2 gap-3 border-t bg-white p-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
+        <div className="grid grid-cols-2 gap-3 border-t bg-card p-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
           <Button variant="outline" onClick={onCancel} disabled={pending} className="h-14 text-base">
             Modifier
           </Button>
@@ -191,12 +191,12 @@ export function SuccessPanel({
   onNew: () => void;
 }) {
   return (
-    <div className="space-y-5 rounded-3xl bg-white p-6 text-center shadow-sm ring-1 ring-border">
+    <div className="space-y-5 rounded-3xl bg-card p-6 text-center shadow-sm ring-1 ring-border">
       <CheckCircle2 className="mx-auto size-16 text-success" />
       <div>
         <div className="text-xl font-bold">{duplicate ? "Opération déjà enregistrée" : "Opération enregistrée"}</div>
         <div className="amount mt-1 text-muted-foreground">{reference}</div>
-        {duplicate && <p className="mt-2 text-sm text-amber-700">Double validation détectée : rien n&apos;a été compté deux fois.</p>}
+        {duplicate && <p className="mt-2 text-sm text-warning">Double validation détectée : rien n&apos;a été compté deux fois.</p>}
       </div>
       <div className="grid gap-3 sm:grid-cols-3">
         {receiptId && (
@@ -204,7 +204,7 @@ export function SuccessPanel({
             <Printer className="size-5" /> Reçu
           </Link>
         )}
-        <Link href={`/operations/${id}`} className="flex h-14 items-center justify-center gap-2 rounded-xl bg-white font-semibold ring-1 ring-border">
+        <Link href={`/operations/${id}`} className="flex h-14 items-center justify-center gap-2 rounded-xl bg-card font-semibold ring-1 ring-border">
           <FileText className="size-5" /> Détail
         </Link>
         <button onClick={onNew} className="flex h-14 items-center justify-center gap-2 rounded-xl bg-navy font-semibold text-white">

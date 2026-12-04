@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { requireUser } from "@/lib/auth";
+import { requireContext } from "@/lib/tenancy/context";
 import { db, getPersons, listCommitments } from "@/lib/data";
 import { formatAmount } from "@/lib/domain/money";
 import { PersonCreateForm } from "./person-form";
@@ -7,10 +7,10 @@ import { PersonCreateForm } from "./person-form";
 export const metadata = { title: "Personnes et dettes" };
 
 export default async function PersonsPage({ searchParams }: PageProps<"/personnes">) {
-  const user = await requireUser();
+  const ctx = await requireContext("personal.manage");
   const sp = (await searchParams) as Record<string, string | undefined>;
   const showArchived = sp.archives === "1";
-  const [persons, commitments] = await Promise.all([getPersons(user.id, showArchived), listCommitments(db, user.id, { openOnly: true })]);
+  const [persons, commitments] = await Promise.all([getPersons(ctx.orgId, showArchived), listCommitments(db, ctx.orgId, { openOnly: true })]);
   const q = (sp.q ?? "").toLowerCase().trim();
   const list = persons
     .filter((p) => (showArchived ? p.archived : true))
@@ -38,12 +38,12 @@ export default async function PersonsPage({ searchParams }: PageProps<"/personne
           </p>
         </div>
         <form className="flex gap-2">
-          <input name="q" defaultValue={sp.q} placeholder="Rechercher…" className="h-11 rounded-lg border bg-white px-3" />
+          <input name="q" defaultValue={sp.q} placeholder="Rechercher…" className="h-11 rounded-lg border bg-card px-3" />
           {showArchived && <input type="hidden" name="archives" value="1" />}
         </form>
       </div>
       <PersonCreateForm />
-      <ul className="divide-y overflow-hidden rounded-2xl bg-white ring-1 ring-border">
+      <ul className="divide-y overflow-hidden rounded-2xl bg-card ring-1 ring-border">
         {list.length === 0 && <li className="p-6 text-center text-sm text-muted-foreground">Aucune personne.</li>}
         {list.map((p) => (
           <li key={p.id}>

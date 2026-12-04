@@ -28,7 +28,7 @@ export function PersonCreateForm() {
           router.push(`/personnes/${r.id}`);
         })
       }
-      className="grid gap-3 rounded-2xl bg-white p-4 ring-1 ring-border sm:grid-cols-[1fr_1fr_auto]"
+      className="grid gap-3 rounded-2xl bg-card p-4 ring-1 ring-border sm:grid-cols-[1fr_1fr_auto]"
     >
       <Input name="name" required placeholder="Nom" className="h-12 text-base" autoFocus />
       <Input name="phone" placeholder="Téléphone (facultatif)" inputMode="tel" className="h-12 text-base" />

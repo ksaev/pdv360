@@ -34,7 +34,7 @@ export function AmountInput({
           onChange(digits === "" ? null : Number(digits));
         }}
         className={cn(
-          "amount w-full rounded-xl border border-input bg-white pr-12 pl-4 font-bold text-navy outline-none focus:border-primary focus:ring-3 focus:ring-primary/20",
+          "amount w-full rounded-xl border border-input bg-card pr-12 pl-4 font-bold text-navy outline-none focus:border-primary focus:ring-3 focus:ring-primary/20",
           big ? "h-16 text-3xl" : "h-12 text-lg",
         )}
       />
@@ -53,7 +53,7 @@ export function QuickAmounts({ onPick, values = [1000, 5000, 10000, 25000, 50000
           key={v}
           type="button"
           onClick={() => onPick(v)}
-          className="amount rounded-lg bg-white px-3 py-1.5 text-sm font-semibold text-navy ring-1 ring-border hover:bg-accent"
+          className="amount rounded-lg bg-card px-3 py-1.5 text-sm font-semibold text-navy ring-1 ring-border hover:bg-accent"
         >
           {v.toLocaleString("fr-FR").replace(/ | /g, " ")}
         </button>

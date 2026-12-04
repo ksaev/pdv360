@@ -38,10 +38,12 @@ export const db: Db = {
 };
 
 /** Exécute fn dans une transaction SQL (BEGIN/COMMIT, ROLLBACK en cas d'erreur). */
-export async function withTx<T>(fn: (tx: Db) => Promise<T>): Promise<T> {
+export async function withTx<T>(fn: (tx: Db) => Promise<T>, opts: { actorId?: string } = {}): Promise<T> {
   const client = await pool().connect();
   try {
     await client.query("BEGIN");
+    // Auteur des écritures (journal d'audit, created_by…) : portée limitée à cette transaction.
+    if (opts.actorId) await client.query("SELECT set_config('app.actor_id', $1, true)", [opts.actorId]);
     const tx: Db = {
       async query(text, params) {
         const r = await client.query(text, params as unknown[]);

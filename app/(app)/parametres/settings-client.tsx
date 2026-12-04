@@ -28,11 +28,11 @@ export function SettingsClient({ businessName, services, wallets, rules }: { bus
   const [svc, setSvc] = useState({ name: "", color: "#2563eb", settlement: "periodic" });
   const [wal, setWal] = useState({ name: "", kind: "electronic", scope: "personal" });
   const [rule, setRule] = useState({ serviceId: services[0]?.id ?? "", operation: "deposit", kind: "commission", min: "0", max: "", mode: "fixed", value: "" });
-  const sel = "h-11 rounded-lg border bg-white px-3 text-sm";
+  const sel = "h-11 rounded-lg border bg-card px-3 text-sm";
 
   return (
     <>
-      <section className="space-y-3 rounded-2xl bg-white p-4 ring-1 ring-border">
+      <section className="space-y-3 rounded-2xl bg-card p-4 ring-1 ring-border">
         <h2 className="font-semibold">Établissement</h2>
         <div className="flex gap-2">
           <Input value={bn} onChange={(e) => setBn(e.target.value)} className="h-11" />
@@ -43,7 +43,7 @@ export function SettingsClient({ businessName, services, wallets, rules }: { bus
         <p className="text-xs text-muted-foreground">Le nom affiché sur les reçus se règle dans chaque modèle de reçu.</p>
       </section>
 
-      <section className="space-y-3 rounded-2xl bg-white p-4 ring-1 ring-border">
+      <section className="space-y-3 rounded-2xl bg-card p-4 ring-1 ring-border">
         <h2 className="font-semibold">Services PDV</h2>
         <ul className="divide-y rounded-xl ring-1 ring-border">
           {services.map((s) => (
@@ -57,7 +57,7 @@ export function SettingsClient({ businessName, services, wallets, rules }: { bus
                 <select
                   value={s.commission_settlement}
                   onChange={(e) => run(() => updateService(s.id, { settlement: e.target.value }))}
-                  className="h-9 rounded-lg border bg-white px-2 text-sm"
+                  className="h-9 rounded-lg border bg-card px-2 text-sm"
                 >
                   <option value="periodic">Commission versée plus tard</option>
                   <option value="instant">Commission créditée à chaque opération</option>
@@ -92,7 +92,7 @@ export function SettingsClient({ businessName, services, wallets, rules }: { bus
         </div>
       </section>
 
-      <section className="space-y-3 rounded-2xl bg-white p-4 ring-1 ring-border">
+      <section className="space-y-3 rounded-2xl bg-card p-4 ring-1 ring-border">
         <h2 className="font-semibold">Portefeuilles</h2>
         <ul className="divide-y rounded-xl ring-1 ring-border">
           {wallets.map((w) => (
@@ -145,7 +145,7 @@ export function SettingsClient({ businessName, services, wallets, rules }: { bus
         </div>
       </section>
 
-      <section className="space-y-3 rounded-2xl bg-white p-4 ring-1 ring-border">
+      <section className="space-y-3 rounded-2xl bg-card p-4 ring-1 ring-border">
         <div>
           <h2 className="font-semibold">Grille tarifaire (frais et commissions par tranche)</h2>
           <p className="text-xs text-muted-foreground">
@@ -165,7 +165,7 @@ export function SettingsClient({ businessName, services, wallets, rules }: { bus
                       {r.operation === "deposit" ? "Dépôt" : "Retrait"} · {r.kind === "fee" ? "Frais client" : "Commission"} · de {formatAmount(r.min_amount)} à{" "}
                       {r.max_amount === null ? "∞" : formatAmount(r.max_amount)} → <strong>{describeRule(r)}</strong>
                     </span>
-                    <button aria-label="Supprimer" onClick={() => run(() => deleteTariffRule(r.id), "Règle supprimée")} className="rounded p-1 text-danger hover:bg-red-50">
+                    <button aria-label="Supprimer" onClick={() => run(() => deleteTariffRule(r.id), "Règle supprimée")} className="rounded p-1 text-danger hover:bg-danger-soft">
                       <Trash2 className="size-4" />
                     </button>
                   </li>

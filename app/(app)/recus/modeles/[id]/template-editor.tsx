@@ -186,7 +186,7 @@ export function TemplateEditor({
                 <Input value={name} onChange={(e) => setName(e.target.value)} className="h-11" />
               </Field>
               <Field label="Format">
-                <select value={format} onChange={(e) => setFormat(e.target.value as ReceiptFormat)} className="h-11 w-full rounded-lg border bg-white px-3">
+                <select value={format} onChange={(e) => setFormat(e.target.value as ReceiptFormat)} className="h-11 w-full rounded-lg border bg-card px-3">
                   {Object.entries(FORMAT_LABELS).map(([k, v]) => (
                     <option key={k} value={k}>
                       {v}
@@ -207,7 +207,7 @@ export function TemplateEditor({
                 <div className="flex items-center gap-3">
                   {cfg.logo && (
                     // eslint-disable-next-line @next/next/no-img-element
-                    <img src={cfg.logo} alt="" className="h-12 w-auto rounded border bg-white object-contain" />
+                    <img src={cfg.logo} alt="" className="h-12 w-auto rounded border bg-card object-contain" />
                   )}
                   <input
                     type="file"
@@ -296,7 +296,7 @@ export function TemplateEditor({
 
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
-    <section className="rounded-2xl bg-white p-4 ring-1 ring-border">
+    <section className="rounded-2xl bg-card p-4 ring-1 ring-border">
       <h2 className="mb-3 font-semibold">{title}</h2>
       {children}
     </section>

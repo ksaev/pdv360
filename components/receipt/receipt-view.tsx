@@ -2,6 +2,8 @@
 import type { CSSProperties } from "react";
 import { FORMAT_SIZE, type ReceiptSnapshot } from "@/lib/receipts/types";
 import { formatReceiptDate, receiptRows } from "@/lib/receipts/rows";
+import { BrandSymbol } from "@/components/brand/logo";
+import { QrSvg } from "./qr";
 
 export function ReceiptView({
   snapshot,
@@ -64,6 +66,13 @@ export function ReceiptView({
           >
             OPÉRATION ANNULÉE
           </div>
+        </div>
+      )}
+
+      {snapshot.provisional && (
+        <div style={{ border: "1.5px dashed #000", padding: "1.5mm", textAlign: "center", fontWeight: 800, marginBottom: "2mm", fontSize: "0.95em" }}>
+          REÇU PROVISOIRE
+          <div style={{ fontWeight: 500, fontSize: "0.85em" }}>Opération enregistrée sur l&apos;appareil, en attente de synchronisation. Non vérifiable tant qu&apos;elle n&apos;est pas synchronisée.</div>
         </div>
       )}
 
@@ -174,11 +183,35 @@ export function ReceiptView({
         </>
       )}
 
+      {snapshot.verify && (
+        <>
+          <div style={sep} />
+          <div style={{ display: "flex", gap: "3mm", alignItems: "center", flexDirection: narrow ? "column" : "row", textAlign: narrow ? "center" : "left" }}>
+            <QrSvg text={snapshot.verify.url} size={thermal ? (narrow ? "26mm" : "28mm") : "26mm"} />
+            <div style={{ fontSize: "0.8em", lineHeight: 1.3 }}>
+              <div style={{ fontWeight: 700 }}>Vérifier ce reçu</div>
+              <div style={{ wordBreak: "break-all" }}>{snapshot.verify.url.replace(/^https?:\/\//, "")}</div>
+              <div style={{ marginTop: "1mm", opacity: 0.85 }}>
+                Le QR code atteste que ce reçu correspond à un enregistrement PDV 360. Il ne prouve pas l&apos;exécution du transfert par l&apos;opérateur.
+              </div>
+            </div>
+          </div>
+        </>
+      )}
+
       <div style={sep} />
       {c.footer && <div style={{ textAlign: "center", whiteSpace: "pre-line", fontWeight: 600 }}>{c.footer}</div>}
       {c.showFingerprint && fingerprint && (
         <div style={{ textAlign: "center", fontSize: "0.75em", opacity: 0.7, marginTop: "1.5mm", wordBreak: "break-all" }}>
           Empreinte {fingerprint.slice(0, 16).toUpperCase()}
+        </div>
+      )}
+      {snapshot.v === 2 && (
+        <div style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: "1.2mm", marginTop: "2mm", fontSize: "0.72em", opacity: 0.8 }}>
+          <BrandSymbol tone={thermal ? "mono" : "light"} style={{ width: "3.6mm", height: "3.6mm" }} />
+          <span>
+            Émis avec <b>PDV 360</b> · by KSTA GROUP
+          </span>
         </div>
       )}
     </div>

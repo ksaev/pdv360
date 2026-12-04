@@ -1,6 +1,9 @@
 import Link from "next/link";
-import { ArrowDownToLine, ArrowUpFromLine, HandCoins, Receipt, Banknote } from "lucide-react";
-import { requireUser } from "@/lib/auth";
+import { ArrowDownToLine, ArrowUpFromLine, HandCoins, Receipt, Zap } from "lucide-react";
+import { requireContext, scopePos } from "@/lib/tenancy/context";
+import { can } from "@/lib/tenancy/permissions";
+import { PosScope } from "@/components/pos-scope";
+import { PageHelp } from "@/components/help/page-help";
 import { db, walletBalances } from "@/lib/data";
 import { dashboardStats, debtTotals, pendingCommissions, searchOperations } from "@/lib/ledger/queries";
 import { resolvePeriod } from "@/lib/period";
@@ -12,16 +15,19 @@ import { formatAmount } from "@/lib/domain/money";
 export const metadata = { title: "Tableau de bord" };
 
 export default async function Dashboard({ searchParams }: PageProps<"/">) {
-  const user = await requireUser();
+  const ctx = await requireContext();
   const sp = (await searchParams) as Record<string, string | undefined>;
   const period = resolvePeriod(sp, "today");
+  const posId = scopePos(ctx, sp.pos);
+  const personal = can(ctx.role, "personal.manage");
   const [wallets, stats, debts, pending, recent] = await Promise.all([
-    walletBalances(db, user.id),
-    dashboardStats(db, user.id, period.from, period.to),
-    debtTotals(db, user.id),
-    pendingCommissions(db, user.id),
-    searchOperations(db, user.id, { limit: 8 }),
+    walletBalances(db, ctx.orgId, false, posId),
+    dashboardStats(db, ctx.orgId, period.from, period.to, posId),
+    personal ? debtTotals(db, ctx.orgId) : Promise.resolve({ toCollect: 0, toRepay: 0 }),
+    pendingCommissions(db, ctx.orgId, posId),
+    searchOperations(db, ctx.orgId, { limit: 8, posId }),
   ]);
+  const scopeLabel = posId ? (ctx.poses.find((p) => p.id === posId)?.name ?? ctx.posName) : "Tous les points de vente";
   const pdvCash = wallets.filter((w) => w.scope === "pdv" && w.kind === "cash");
   const persoCash = wallets.filter((w) => w.scope === "personal" && w.kind === "cash");
   const electronic = wallets.filter((w) => w.kind === "electronic");
@@ -32,28 +38,35 @@ export default async function Dashboard({ searchParams }: PageProps<"/">) {
     <div className="space-y-6">
       <div className="flex flex-col gap-3 md:flex-row md:items-end md:justify-between">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight">Tableau de bord</h1>
-          <p className="text-sm text-muted-foreground">Soldes en temps réel · activité : {period.label}</p>
+          <h1 className="flex items-center gap-2 text-2xl font-bold tracking-tight">
+            Tableau de bord <PageHelp slug="premiers-pas" />
+          </h1>
+          <p className="text-sm text-muted-foreground">
+            {ctx.orgName} · {scopeLabel} · activité : {period.label}
+          </p>
         </div>
-        <PeriodFilter current={period.key} from={period.fromStr} to={period.toStr} />
+        <div className="flex flex-wrap items-start gap-2">
+          <PosScope current={posId} poses={ctx.poses} allowAll={can(ctx.role, "pos.all") && !ctx.posLocked} />
+          <PeriodFilter current={period.key} from={period.fromStr} to={period.toStr} />
+        </div>
       </div>
 
       {/* Actions principales */}
       <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
-        <QuickAction href="/pdv?op=deposit" icon={ArrowDownToLine} label="Dépôt" tone="bg-primary text-white" />
-        <QuickAction href="/pdv?op=withdrawal" icon={ArrowUpFromLine} label="Retrait" tone="bg-navy text-white" />
-        <QuickAction href="/caisse?op=received" icon={HandCoins} label="Argent reçu" tone="bg-white text-navy ring-1 ring-border" />
-        <QuickAction href="/caisse?op=given" icon={Banknote} label="Argent remis" tone="bg-white text-navy ring-1 ring-border" />
+        <QuickAction href="/express" icon={Zap} label="PDV Express" tone="bg-primary text-white col-span-2 md:col-span-1" tour="express" />
+        <QuickAction href="/pdv?op=deposit" icon={ArrowDownToLine} label="Dépôt détaillé" tone="bg-navy text-white" />
+        <QuickAction href="/pdv?op=withdrawal" icon={ArrowUpFromLine} label="Retrait détaillé" tone="bg-card text-foreground ring-1 ring-border" />
+        {personal && <QuickAction href="/caisse?op=given" icon={HandCoins} label="Caisse de gestion" tone="bg-card text-foreground ring-1 ring-border" />}
       </div>
 
       {/* Soldes : physique et électronique séparés */}
       <section className="space-y-3">
         <h2 className="text-sm font-semibold tracking-wide text-muted-foreground uppercase">Soldes actuels</h2>
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-          <Stat label="Caisse physique PDV" value={sum(pdvCash)} tone="dark" big hint={pdvCash.length > 1 ? `${pdvCash.length} caisses` : "Espèces au guichet"} />
-          <Stat label="Caisse physique personnelle" value={sum(persoCash)} big hint="Espèces personnelles" />
-          <div className="rounded-2xl bg-white p-4 shadow-sm ring-1 ring-border sm:col-span-2 lg:col-span-1">
-            <div className="text-[13px] font-medium text-muted-foreground">Comptes électroniques</div>
+          <Stat label="Caisse espèces PDV" value={sum(pdvCash)} tone="dark" big hint={pdvCash.length > 1 ? `${pdvCash.length} caisses` : "Espèces au guichet"} />
+          {personal && <Stat label="Caisse de gestion" value={sum(persoCash)} big hint="Hors point de vente" />}
+          <div className="rounded-2xl bg-card p-4 shadow-sm ring-1 ring-border sm:col-span-2 lg:col-span-1">
+            <div className="text-[13px] font-medium text-muted-foreground">Puces électroniques</div>
             <ul className="mt-2 space-y-1.5">
               {electronic.length === 0 && <li className="text-sm text-muted-foreground">Aucun portefeuille</li>}
               {electronic.map((w) => (
@@ -61,6 +74,7 @@ export default async function Dashboard({ searchParams }: PageProps<"/">) {
                   <span className="flex items-center gap-2 truncate text-sm">
                     <span className="size-2.5 shrink-0 rounded-full" style={{ background: w.service_color ?? "#94a3b8" }} />
                     {w.name}
+                    {!posId && w.pos_name && <span className="text-xs text-muted-foreground">· {w.pos_name}</span>}
                   </span>
                   <span className={`amount whitespace-nowrap font-bold ${w.balance < 0 ? "text-danger" : ""}`}>{formatAmount(w.balance)}</span>
                 </li>
@@ -72,31 +86,31 @@ export default async function Dashboard({ searchParams }: PageProps<"/">) {
 
       {/* Activité PDV */}
       <section className="space-y-3">
-        <h2 className="text-sm font-semibold tracking-wide text-muted-foreground uppercase">Point de vente · {period.label}</h2>
+        <h2 className="text-sm font-semibold tracking-wide text-muted-foreground uppercase">Activité · {period.label}</h2>
         <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
           <Stat label="Total des dépôts" value={stats.deposits.volume} hint={`${stats.deposits.count} opération(s) · montant transactionnel`} />
           <Stat label="Total des retraits" value={stats.withdrawals.volume} hint={`${stats.withdrawals.count} opération(s) · montant transactionnel`} />
           <Stat label="Commissions réalisées" value={stats.commissions} tone="positive" hint={`+ frais perçus : ${formatAmount(stats.fees)}`} />
-          <Stat label="Revenu PDV (frais + commissions)" value={stats.revenue} tone="brand" hint="Seul indicateur de bénéfice" />
+          <Stat label="Revenu (frais + commissions)" value={stats.revenue} tone="brand" hint={`Dépenses PDV : ${formatAmount(stats.pdvExpenses)}`} />
         </div>
         {pendingTotal > 0 && (
-          <p className="rounded-xl bg-amber-50 px-4 py-2.5 text-sm text-amber-900 ring-1 ring-amber-200">
+          <p className="rounded-xl bg-warning-soft px-4 py-2.5 text-sm text-warning ring-1 ring-warning/20">
             Commissions à percevoir des opérateurs : <strong className="amount">{formatAmount(pendingTotal)}</strong>{" "}
             ({pending.filter((p) => p.pending > 0).map((p) => `${p.service_name} ${formatAmount(p.pending)}`).join(", ")})
           </p>
         )}
       </section>
 
-      {/* Caisse personnelle et dettes */}
-      <section className="space-y-3">
-        <h2 className="text-sm font-semibold tracking-wide text-muted-foreground uppercase">Personnel · {period.label}</h2>
+      {/* Caisse de gestion et engagements (hors PDV) */}
+      {personal && <section className="space-y-3">
+        <h2 className="text-sm font-semibold tracking-wide text-muted-foreground uppercase">Gestion hors PDV · {period.label}</h2>
         <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
           <Stat label="Entrées personnelles" value={stats.personalIn} tone="positive" />
           <Stat label="Sorties personnelles" value={stats.personalOut} tone="negative" />
           <Stat label="Sommes à récupérer" value={debts.toCollect} hint="Solde actuel des avances" />
           <Stat label="Sommes à rembourser" value={debts.toRepay} hint="Solde actuel des dettes" />
         </div>
-      </section>
+      </section>}
 
       <section className="space-y-3">
         <div className="flex items-center justify-between">
@@ -105,15 +119,15 @@ export default async function Dashboard({ searchParams }: PageProps<"/">) {
             Tout voir
           </Link>
         </div>
-        <OperationList items={recent.items} empty="Aucune opération. Commencez par saisir vos soldes d'ouverture dans Paramètres." />
+        <OperationList items={recent.items} empty="Aucune opération. Commencez par saisir vos soldes d'ouverture dans « Caisses & puces »." />
       </section>
     </div>
   );
 }
 
-function QuickAction({ href, icon: Icon, label, tone }: { href: string; icon: typeof Receipt; label: string; tone: string }) {
+function QuickAction({ href, icon: Icon, label, tone, tour }: { href: string; icon: typeof Receipt; label: string; tone: string; tour?: string }) {
   return (
-    <Link href={href} className={`flex h-20 items-center gap-3 rounded-2xl px-4 text-lg font-semibold shadow-sm transition-transform active:scale-[0.98] ${tone}`}>
+    <Link href={href} data-tour={tour} className={`flex h-20 items-center gap-3 rounded-2xl px-4 text-lg font-semibold shadow-sm transition-transform active:scale-[0.98] ${tone}`}>
       <Icon className="size-7" />
       {label}
     </Link>

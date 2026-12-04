@@ -9,7 +9,7 @@
   --color-foreground: var(--foreground);
   --font-sans: var(--font-inter);
   --font-mono: var(--font-geist-mono);
-  --font-heading: var(--font-sans);
+  --font-heading: var(--font-montserrat);
   --color-sidebar-ring: var(--sidebar-ring);
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
@@ -37,6 +37,12 @@
   --color-primary: var(--primary);
   --color-navy: var(--navy);
   --color-navy-2: var(--navy-2);
+  --color-gold: var(--gold);
+  --color-surface: var(--surface);
+  --color-success-soft: var(--success-soft);
+  --color-warning: var(--warning);
+  --color-warning-soft: var(--warning-soft);
+  --color-danger-soft: var(--danger-soft);
   --color-success: var(--success);
   --color-danger: var(--danger);
   --color-popover-foreground: var(--popover-foreground);
@@ -52,77 +58,95 @@
   --radius-4xl: calc(var(--radius) * 2.6);
 }
 
+/* PDV 360 — design system (voir docs/CHARTE-GRAPHIQUE.md)
+   Bleu nuit #0B1F44 · Bleu électrique #2563EB · Blanc · Gris clair #F3F4F6 · Or discret #C9A34A */
 :root {
-  --background: #f1f5f9;
-  --foreground: #0b1b3f;
+  --background: #f3f4f6;
+  --foreground: #0b1f44;
   --card: #ffffff;
-  --card-foreground: #0b1b3f;
+  --card-foreground: #0b1f44;
   --popover: #ffffff;
-  --popover-foreground: #0b1b3f;
-  --primary: #1d4ed8;
+  --popover-foreground: #0b1f44;
+  --primary: #2563eb;
   --primary-foreground: #ffffff;
-  --secondary: #e2e8f0;
-  --secondary-foreground: #0b1b3f;
-  --muted: #eef2f7;
-  --muted-foreground: #5b6b85;
-  --accent: #dbeafe;
-  --accent-foreground: #0b1b3f;
-  --destructive: oklch(0.577 0.245 27.325);
-  --border: #dde3ec;
-  --input: #cfd8e3;
-  --ring: #3b82f6;
-  --chart-1: oklch(0.87 0 0);
-  --chart-2: oklch(0.556 0 0);
-  --chart-3: oklch(0.439 0 0);
-  --chart-4: oklch(0.371 0 0);
-  --chart-5: oklch(0.269 0 0);
+  --secondary: #e8ecf3;
+  --secondary-foreground: #0b1f44;
+  --muted: #eef1f6;
+  --muted-foreground: #56657e;
+  --accent: #e0eafe;
+  --accent-foreground: #0b1f44;
+  --destructive: #c62828;
+  --border: #e1e6ee;
+  --input: #cfd7e3;
+  --ring: #2563eb;
+  --chart-1: #2563eb;
+  --chart-2: #0b1f44;
+  --chart-3: #c9a34a;
+  --chart-4: #60a5fa;
+  --chart-5: #94a3b8;
   --radius: 0.75rem;
-  --sidebar: oklch(0.985 0 0);
-  --sidebar-foreground: oklch(0.145 0 0);
-  --sidebar-primary: oklch(0.205 0 0);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.97 0 0);
-  --sidebar-accent-foreground: oklch(0.205 0 0);
-  --sidebar-border: oklch(0.922 0 0);
-  --sidebar-ring: oklch(0.708 0 0);
-  --navy: #0b1b3f;
-  --navy-2: #13285c;
+  --sidebar: #0b1f44;
+  --sidebar-foreground: #e6edf9;
+  --sidebar-primary: #2563eb;
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: #13295a;
+  --sidebar-accent-foreground: #ffffff;
+  --sidebar-border: rgb(255 255 255 / 0.08);
+  --sidebar-ring: #60a5fa;
+  --navy: #0b1f44;
+  --navy-2: #13295a;
+  --gold: #c9a34a;
+  --surface: #ffffff;
   --success: #047857;
+  --success-soft: #e7f6ef;
+  --warning: #b45309;
+  --warning-soft: #fdf3e3;
   --danger: #b91c1c;
+  --danger-soft: #fdeceb;
 }
 
 .dark {
-  --background: oklch(0.145 0 0);
-  --foreground: oklch(0.985 0 0);
-  --card: oklch(0.205 0 0);
-  --card-foreground: oklch(0.985 0 0);
-  --popover: oklch(0.205 0 0);
-  --popover-foreground: oklch(0.985 0 0);
-  --primary: oklch(0.922 0 0);
-  --primary-foreground: oklch(0.205 0 0);
-  --secondary: oklch(0.269 0 0);
-  --secondary-foreground: oklch(0.985 0 0);
-  --muted: oklch(0.269 0 0);
-  --muted-foreground: oklch(0.708 0 0);
-  --accent: oklch(0.269 0 0);
-  --accent-foreground: oklch(0.985 0 0);
-  --destructive: oklch(0.704 0.191 22.216);
-  --border: oklch(1 0 0 / 10%);
-  --input: oklch(1 0 0 / 15%);
-  --ring: oklch(0.556 0 0);
-  --chart-1: oklch(0.87 0 0);
-  --chart-2: oklch(0.556 0 0);
-  --chart-3: oklch(0.439 0 0);
-  --chart-4: oklch(0.371 0 0);
-  --chart-5: oklch(0.269 0 0);
-  --sidebar: oklch(0.205 0 0);
-  --sidebar-foreground: oklch(0.985 0 0);
-  --sidebar-primary: oklch(0.488 0.243 264.376);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.269 0 0);
-  --sidebar-accent-foreground: oklch(0.985 0 0);
-  --sidebar-border: oklch(1 0 0 / 10%);
-  --sidebar-ring: oklch(0.556 0 0);
+  --background: #070f22;
+  --foreground: #e7edf8;
+  --card: #0e1a33;
+  --card-foreground: #e7edf8;
+  --popover: #0e1a33;
+  --popover-foreground: #e7edf8;
+  --primary: #3b82f6;
+  --primary-foreground: #ffffff;
+  --secondary: #16264a;
+  --secondary-foreground: #e7edf8;
+  --muted: #13213f;
+  --muted-foreground: #9aa9c4;
+  --accent: #1a2d56;
+  --accent-foreground: #e7edf8;
+  --destructive: #f87171;
+  --border: rgb(255 255 255 / 0.09);
+  --input: rgb(255 255 255 / 0.16);
+  --ring: #60a5fa;
+  --chart-1: #60a5fa;
+  --chart-2: #e7edf8;
+  --chart-3: #d4b264;
+  --chart-4: #2563eb;
+  --chart-5: #64748b;
+  --sidebar: #050b1a;
+  --sidebar-foreground: #dbe4f4;
+  --sidebar-primary: #3b82f6;
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: #0f1d3b;
+  --sidebar-accent-foreground: #ffffff;
+  --sidebar-border: rgb(255 255 255 / 0.07);
+  --sidebar-ring: #60a5fa;
+  --navy: #050b1a;
+  --navy-2: #0f1d3b;
+  --gold: #d4b264;
+  --surface: #0e1a33;
+  --success: #34d399;
+  --success-soft: rgb(52 211 153 / 0.12);
+  --warning: #fbbf24;
+  --warning-soft: rgb(251 191 36 / 0.12);
+  --danger: #f87171;
+  --danger-soft: rgb(248 113 113 / 0.12);
 }
 
 @layer base {
@@ -143,3 +167,8 @@
   .no-print { display: none !important; }
   body { background: #fff !important; }
 }
+
+h1, h2, .font-heading { font-family: var(--font-heading); letter-spacing: -0.015em; }
+
+/* Mise en évidence de la visite guidée */
+.tour-highlight { position: relative; z-index: 61; box-shadow: 0 0 0 4px var(--primary), 0 0 0 9999px rgb(5 11 26 / 0.55); border-radius: 0.9rem; }

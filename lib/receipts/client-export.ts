@@ -52,7 +52,7 @@ export async function exportReceipt(
   const hMm = size.height ?? rect.height / PX_PER_MM;
   const wMm = size.width;
   const pdf = new jsPDF({ unit: "mm", format: [wMm, hMm], orientation: hMm >= wMm ? "portrait" : "landscape", compress: true });
-  pdf.setProperties({ title: `Reçu ${number}`, creator: "MON FLUX" });
+  pdf.setProperties({ title: `Reçu ${number}`, creator: "PDV 360" });
   pdf.addImage(png, "PNG", 0, 0, wMm, Math.min(hMm, (rect.height / rect.width) * wMm));
   pdf.save(`${number}.pdf`);
 }

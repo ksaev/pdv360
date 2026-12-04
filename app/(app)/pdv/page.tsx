@@ -1,4 +1,4 @@
-import { requireUser } from "@/lib/auth";
+import { requireContext } from "@/lib/tenancy/context";
 import { db, getServices, getTariffRules, walletBalances } from "@/lib/data";
 import { pendingCommissions } from "@/lib/ledger/queries";
 import { loadCorrection } from "@/lib/correction";
@@ -7,14 +7,14 @@ import { PdvForm, type PdvDefaults } from "./pdv-form";
 export const metadata = { title: "PDV · Dépôt et retrait" };
 
 export default async function PdvPage({ searchParams }: PageProps<"/pdv">) {
-  const user = await requireUser();
+  const ctx = await requireContext("op.create");
   const sp = (await searchParams) as Record<string, string | undefined>;
   const [services, wallets, rules, pending, correction] = await Promise.all([
-    getServices(user.id),
-    walletBalances(db, user.id),
-    getTariffRules(user.id),
-    pendingCommissions(db, user.id),
-    sp.replaces ? loadCorrection(user.id, sp.replaces) : Promise.resolve(null),
+    getServices(ctx.orgId),
+    walletBalances(db, ctx.orgId, false, ctx.posId),
+    getTariffRules(ctx.orgId),
+    pendingCommissions(db, ctx.orgId, ctx.posId),
+    sp.replaces ? loadCorrection(ctx.orgId, sp.replaces) : Promise.resolve(null),
   ]);
   const pdvWallets = wallets.filter((w) => w.scope === "pdv");
   const op = sp.op === "withdrawal" || sp.op === "commission_payout" ? sp.op : "deposit";
@@ -37,8 +37,8 @@ export default async function PdvPage({ searchParams }: PageProps<"/pdv">) {
   return (
     <div className="mx-auto max-w-3xl space-y-5">
       <div>
-        <h1 className="text-2xl font-bold tracking-tight">Point de vente</h1>
-        <p className="text-sm text-muted-foreground">Dépôts et retraits mobile money · soldes recalculés à chaque validation</p>
+        <h1 className="text-2xl font-bold tracking-tight">Dépôt / retrait détaillé</h1>
+        <p className="text-sm text-muted-foreground">{ctx.posName} · saisie détaillée (client, référence, signature). Pour aller vite : <a href="/express" className="font-semibold text-primary">PDV Express</a>.</p>
       </div>
       <PdvForm
         key={defaults.replacesId ?? op}

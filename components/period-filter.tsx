@@ -31,7 +31,7 @@ export function PeriodFilter({ current, from, to, withAll = false }: { current: 
   const opts = withAll ? [...OPTIONS, { key: "all", label: "Tout" }] : OPTIONS;
   return (
     <div className="flex flex-col gap-2">
-      <div className="inline-flex flex-wrap rounded-xl bg-white p-1 shadow-sm ring-1 ring-border">
+      <div className="inline-flex flex-wrap rounded-xl bg-card p-1 shadow-sm ring-1 ring-border">
         {opts.map((o) => (
           <button
             key={o.key}
@@ -56,9 +56,9 @@ export function PeriodFilter({ current, from, to, withAll = false }: { current: 
       </div>
       {custom && (
         <div className="flex flex-wrap items-center gap-2">
-          <input type="date" value={f} onChange={(e) => setF(e.target.value)} className="h-10 rounded-lg border bg-white px-2 text-sm" />
+          <input type="date" value={f} onChange={(e) => setF(e.target.value)} className="h-10 rounded-lg border bg-card px-2 text-sm" />
           <span className="text-sm text-muted-foreground">au</span>
-          <input type="date" value={t} onChange={(e) => setT(e.target.value)} className="h-10 rounded-lg border bg-white px-2 text-sm" />
+          <input type="date" value={t} onChange={(e) => setT(e.target.value)} className="h-10 rounded-lg border bg-card px-2 text-sm" />
           <button
             type="button"
             onClick={() => go({ period: "custom", from: f, to: t })}

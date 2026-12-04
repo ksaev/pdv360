@@ -7,20 +7,20 @@ import type { TariffRule } from "./domain/tariffs";
 export type ServiceRow = { id: string; name: string; color: string; commission_settlement: "instant" | "periodic"; active: boolean; sort_order: number };
 export type PersonRow = { id: string; name: string; phone: string | null; notes: string | null; archived: boolean };
 
-export async function getServices(userId: string, includeInactive = false) {
+export async function getServices(orgId: string, includeInactive = false) {
   const { rows } = await db.query<ServiceRow>(
     `SELECT id, name, color, commission_settlement, active, sort_order FROM services
-      WHERE user_id = $1 ${includeInactive ? "" : "AND active"} ORDER BY sort_order, name`,
-    [userId],
+      WHERE org_id = $1 ${includeInactive ? "" : "AND active"} ORDER BY sort_order, name`,
+    [orgId],
   );
   return rows;
 }
 
-export async function getTariffRules(userId: string) {
+export async function getTariffRules(orgId: string) {
   const { rows } = await db.query<TariffRule>(
     `SELECT id, service_id, operation, kind, min_amount, max_amount, mode, value FROM tariff_rules
-      WHERE user_id = $1 ORDER BY service_id, operation, kind, min_amount`,
-    [userId],
+      WHERE org_id = $1 ORDER BY service_id, operation, kind, min_amount`,
+    [orgId],
   );
   return rows.map((r) => ({
     ...r,
@@ -30,17 +30,17 @@ export async function getTariffRules(userId: string) {
   }));
 }
 
-export async function getPersons(userId: string, includeArchived = false) {
+export async function getPersons(orgId: string, includeArchived = false) {
   const { rows } = await db.query<PersonRow>(
-    `SELECT id, name, phone, notes, archived FROM persons WHERE user_id = $1 ${includeArchived ? "" : "AND NOT archived"} ORDER BY lower(name)`,
-    [userId],
+    `SELECT id, name, phone, notes, archived FROM persons WHERE org_id = $1 ${includeArchived ? "" : "AND NOT archived"} ORDER BY lower(name)`,
+    [orgId],
   );
   return rows;
 }
 
-export async function getSettings(userId: string) {
-  const { rows } = await db.query<{ business_name: string }>(`SELECT business_name FROM app_settings WHERE user_id = $1`, [userId]);
-  return rows[0] ?? { business_name: "MON FLUX" };
+export async function getSettings(orgId: string) {
+  const { rows } = await db.query<{ business_name: string }>(`SELECT business_name FROM app_settings WHERE org_id = $1`, [orgId]);
+  return rows[0] ?? { business_name: "PDV 360" };
 }
 
 export { walletBalances, listCommitments, db };

@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { HandHeart, Undo2, HandCoins, Banknote } from "lucide-react";
-import { requireUser } from "@/lib/auth";
+import { requireContext } from "@/lib/tenancy/context";
 import { db, listCommitments } from "@/lib/data";
 import { searchOperations } from "@/lib/ledger/queries";
 import { formatAmount } from "@/lib/domain/money";
@@ -12,19 +12,19 @@ import { PersonEditForm } from "../person-form";
 export const metadata = { title: "Fiche personne" };
 
 export default async function PersonPage({ params }: PageProps<"/personnes/[id]">) {
-  const user = await requireUser();
+  const ctx = await requireContext("personal.manage");
   const { id } = await params;
-  const p = (await db.query(`SELECT id, name, phone, notes, archived FROM persons WHERE id = $1 AND user_id = $2`, [id, user.id])).rows[0];
+  const p = (await db.query(`SELECT id, name, phone, notes, archived FROM persons WHERE id = $1 AND org_id = $2`, [id, ctx.orgId])).rows[0];
   if (!p) notFound();
   const [commitments, history, totals] = await Promise.all([
-    listCommitments(db, user.id, { personId: id }),
-    searchOperations(db, user.id, { personId: id, limit: 200 }),
+    listCommitments(db, ctx.orgId, { personId: id }),
+    searchOperations(db, ctx.orgId, { personId: id, limit: 200 }),
     db.query(
       `SELECT t.type, c2.direction AS repay_dir, SUM(t.amount) AS total
          FROM transactions t LEFT JOIN commitments c2 ON c2.id = t.commitment_id
-        WHERE t.user_id = $1 AND t.person_id = $2 AND t.status = 'validated'
+        WHERE t.org_id = $1 AND t.person_id = $2 AND t.status = 'validated'
         GROUP BY t.type, c2.direction`,
-      [user.id, id],
+      [ctx.orgId, id],
     ),
   ]);
   const sumOf = (pred: (r: { type: string; repay_dir: string | null }) => boolean) =>
@@ -77,12 +77,12 @@ export default async function PersonPage({ params }: PageProps<"/personnes/[id]"
               const pct = c.principal > 0 ? Math.round((c.repaid / c.principal) * 100) : 0;
               const voided = c.origin_status !== "validated";
               return (
-                <li key={c.id} className={`rounded-2xl bg-white p-4 ring-1 ring-border ${voided ? "opacity-50" : ""}`}>
+                <li key={c.id} className={`rounded-2xl bg-card p-4 ring-1 ring-border ${voided ? "opacity-50" : ""}`}>
                   <div className="flex flex-wrap items-start justify-between gap-2">
                     <div>
                       <div className="font-semibold">
                         {c.direction === "receivable" ? "Vous doit" : "Vous lui devez"} · {formatAmount(c.principal)}
-                        {voided && <span className="ml-2 text-xs text-red-700">(origine annulée)</span>}
+                        {voided && <span className="ml-2 text-xs text-danger">(origine annulée)</span>}
                       </div>
                       <div className="text-xs text-muted-foreground">
                         <Link href={`/operations/${c.origin_transaction_id}`} className="underline">
@@ -123,7 +123,7 @@ export default async function PersonPage({ params }: PageProps<"/personnes/[id]"
         <OperationList items={history.items} />
       </section>
 
-      <section className="space-y-2 rounded-2xl bg-white p-4 ring-1 ring-border">
+      <section className="space-y-2 rounded-2xl bg-card p-4 ring-1 ring-border">
         <h2 className="font-semibold">Fiche</h2>
         <PersonEditForm id={p.id} name={p.name} phone={p.phone} notes={p.notes} archived={p.archived} />
       </section>
@@ -133,7 +133,7 @@ export default async function PersonPage({ params }: PageProps<"/personnes/[id]"
 
 function Box({ label, value, tone }: { label: string; value: number; tone?: string }) {
   return (
-    <div className="rounded-2xl bg-white p-3 ring-1 ring-border">
+    <div className="rounded-2xl bg-card p-3 ring-1 ring-border">
       <div className="text-xs text-muted-foreground">{label}</div>
       <div className={`amount text-lg font-bold ${tone ?? ""}`}>{formatAmount(value)}</div>
     </div>
@@ -141,7 +141,7 @@ function Box({ label, value, tone }: { label: string; value: number; tone?: stri
 }
 function Action({ href, icon: Icon, label }: { href: string; icon: typeof Undo2; label: string }) {
   return (
-    <Link href={href} className="flex h-14 items-center justify-center gap-2 rounded-xl bg-white font-semibold ring-1 ring-border hover:bg-accent">
+    <Link href={href} className="flex h-14 items-center justify-center gap-2 rounded-xl bg-card font-semibold ring-1 ring-border hover:bg-accent">
       <Icon className="size-5" /> {label}
     </Link>
   );
