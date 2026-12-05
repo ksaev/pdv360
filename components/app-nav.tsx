@@ -32,6 +32,7 @@ import { switchOrg, switchPos } from "@/app/actions/context";
 import { BrandLogo, BrandSymbol } from "@/components/brand/logo";
 import { SyncIndicator, SyncEngine } from "@/components/shell/sync-indicator";
 import { ThemeToggle } from "@/components/theme-toggle";
+import { InstallButton } from "@/components/pwa/install-button";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { can, ROLE_LABELS, type Permission, type Role } from "@/lib/tenancy/permissions";
 import { cn } from "@/lib/utils";
@@ -270,6 +271,7 @@ export function AppNav({ ctx }: { ctx: NavContext }) {
             </div>
             <ThemeToggle />
           </div>
+          <InstallButton />
           <button onClick={logout} className="flex min-h-10 w-full items-center gap-3 rounded-xl px-3 text-sm text-white/80 hover:bg-white/8 hover:text-white">
             <LogOut className="size-[18px]" /> Déconnexion
           </button>
@@ -290,6 +292,7 @@ export function AppNav({ ctx }: { ctx: NavContext }) {
               <span className="text-sm">Thème</span>
               <ThemeToggle />
             </div>
+            <InstallButton className="[&>a]:min-h-11 [&>button]:min-h-11" />
             <button onClick={logout} className="flex min-h-11 w-full items-center gap-3 rounded-xl px-3 text-sm text-white/85 hover:bg-white/8">
               <LogOut className="size-[18px]" /> Déconnexion ({ctx.email})
             </button>

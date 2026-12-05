@@ -1,4 +1,5 @@
 import { requireContext } from "@/lib/tenancy/context";
+import { InstallBanner } from "@/components/pwa/install-button";
 import { db } from "@/lib/db";
 import { AppNav } from "@/components/app-nav";
 import { GuidedTour } from "@/components/tour/guided-tour";
@@ -25,6 +26,7 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
         }}
       />
       <main id="contenu" className="mx-auto w-full max-w-6xl flex-1 px-4 pt-4 pb-28 md:px-8 md:pt-8 md:pb-10">
+        <InstallBanner />
         {children}
       </main>
       <GuidedTour autoStart={!prefs?.tour_done_at} role={ctx.role} />

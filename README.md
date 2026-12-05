@@ -30,6 +30,13 @@ rejoignent une entreprise existante par un lien d'invitation (`/parametres/equip
 2. Facultatif : `PLATFORM_ADMIN_EMAILS` (administration KSTA GROUP), `NEXT_PUBLIC_SUPPORT_WHATSAPP`, R2.
 3. **Avant chaque migration : `pnpm run db:backup`**, puis `pnpm run db:migrate`, puis déploiement. Voir [docs/EXPLOITATION.md](docs/EXPLOITATION.md).
 
+## Installer l'application (PWA)
+
+PDV 360 s'installe sans magasin d'applications : bouton « Installer l'application » (menu latéral, menu mobile, bandeau mobile),
+lien depuis `/login`, et page publique `/installer` (Android, iPhone/iPad via Safari, ordinateur). L'installation exige HTTPS en production
+(localhost est accepté) ; le service worker n'est enregistré qu'en build de production. L'application installée s'ouvre sur PDV Express,
+avec raccourcis (Express, Historique, Caisses, Synchronisation).
+
 ## Documentation
 
 | Document | Contenu |
