@@ -17,9 +17,9 @@ type Mode = "signin" | "signup";
  * - Sans invitation : la création de compte crée l'entreprise du client (il en devient propriétaire).
  * - Avec invitation : l'utilisateur rejoint l'entreprise qui l'a invité (adresse e-mail imposée).
  */
-export function LoginForm({ invite }: { invite?: { token: string; email: string } }) {
+export function LoginForm({ invite, initialMode = "signin" }: { invite?: { token: string; email: string }; initialMode?: Mode }) {
   const router = useRouter();
-  const [mode, setMode] = useState<Mode>("signin");
+  const [mode, setMode] = useState<Mode>(initialMode);
   const [pending, setPending] = useState(false);
 
   async function onSubmit(e: React.FormEvent<HTMLFormElement>) {

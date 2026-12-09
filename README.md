@@ -64,6 +64,15 @@ avec raccourcis (Express, Historique, Caisses, Synchronisation).
 - Référence opérateur facultative, ajoutable plus tard ; chaque correction est motivée et historisée ; les montants ne changent jamais.
 - Statuts : Enregistrée · Synchronisée (saisie hors ligne) · Confirmée manuellement. « Vérifiée par opérateur » n'existe pas tant qu'aucune intégration officielle n'est en place.
 - Reçus : instantané figé + SHA-256 ; QR vers `/v/<jeton>` (authentique / remplacé / annulé / introuvable).
+- **Clôture de caisse** (`/cloture`) : billetage FCFA (billets 10 000 → 500, pièces 500 → 5), solde théorique lu sous verrou côté serveur, écart = compté − théorique. Comptage à l'aveugle pour les agents (le théorique s'affiche après validation). Une clôture est immuable et **ne modifie jamais un solde** : un écart se régularise par un ajustement tracé. Rapport partageable sur WhatsApp.
+- **Autonomie de liquidité** (tableau de bord) : pour chaque caisse et puce du PDV, sorties moyennes par jour d'activité sur 14 jours et 90e centile des sorties. Alerte « À réapprovisionner » si le solde est nul, inférieur à une opération typique ou à une demi-journée ; « Vigilance » sous une journée. Affiché comme une estimation, jamais comme une garantie.
+- **Tendance 14 jours** : revenu, nombre d'opérations ou volume par jour local, avec variation des 7 derniers jours vs les 7 précédents.
+
+## Page commerciale
+
+`/decouvrir` est publique : un visiteur non connecté qui ouvre `/` y est redirigé. Les offres et tarifs affichés
+sont définis dans [lib/brand/plans.ts](lib/brand/plans.ts) (tarifs indicatifs à valider par KSTA GROUP).
+`/login?mode=signup` ouvre directement l'onglet de création de compte.
 
 ## Scripts
 

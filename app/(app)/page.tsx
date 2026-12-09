@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ArrowDownToLine, ArrowUpFromLine, HandCoins, Receipt, Zap } from "lucide-react";
+import { ArrowDownToLine, ArrowUpFromLine, Calculator, Receipt, Zap } from "lucide-react";
 import { requireContext, scopePos } from "@/lib/tenancy/context";
 import { can } from "@/lib/tenancy/permissions";
 import { PosScope } from "@/components/pos-scope";
@@ -11,6 +11,10 @@ import { PeriodFilter } from "@/components/period-filter";
 import { Stat } from "@/components/stat";
 import { OperationList } from "@/components/operation-list";
 import { formatAmount } from "@/lib/domain/money";
+import { dailySeries, liquidityForecast } from "@/lib/ledger/insights";
+import { TrendChart } from "@/components/dashboard/trend-chart";
+import { LiquidityCard } from "@/components/dashboard/liquidity-card";
+import { APP_TZ } from "@/lib/tz";
 
 export const metadata = { title: "Tableau de bord" };
 
@@ -20,13 +24,18 @@ export default async function Dashboard({ searchParams }: PageProps<"/">) {
   const period = resolvePeriod(sp, "today");
   const posId = scopePos(ctx, sp.pos);
   const personal = can(ctx.role, "personal.manage");
-  const [wallets, stats, debts, pending, recent] = await Promise.all([
+  const [wallets, stats, debts, pending, recent, series, coverage] = await Promise.all([
     walletBalances(db, ctx.orgId, false, posId),
     dashboardStats(db, ctx.orgId, period.from, period.to, posId),
     personal ? debtTotals(db, ctx.orgId) : Promise.resolve({ toCollect: 0, toRepay: 0 }),
     pendingCommissions(db, ctx.orgId, posId),
     searchOperations(db, ctx.orgId, { limit: 8, posId }),
+    dailySeries(db, ctx.orgId, posId, 14),
+    liquidityForecast(db, ctx.orgId, posId),
   ]);
+  const hour = Number(new Intl.DateTimeFormat("fr-FR", { timeZone: APP_TZ, hour: "numeric", hour12: false }).format(new Date()));
+  const hello = hour < 12 ? "Bonjour" : hour < 18 ? "Bon après-midi" : "Bonsoir";
+  const firstName = (ctx.user.name || "").trim().split(" ")[0];
   const scopeLabel = posId ? (ctx.poses.find((p) => p.id === posId)?.name ?? ctx.posName) : "Tous les points de vente";
   const pdvCash = wallets.filter((w) => w.scope === "pdv" && w.kind === "cash");
   const persoCash = wallets.filter((w) => w.scope === "personal" && w.kind === "cash");
@@ -38,7 +47,8 @@ export default async function Dashboard({ searchParams }: PageProps<"/">) {
     <div className="space-y-6">
       <div className="flex flex-col gap-3 md:flex-row md:items-end md:justify-between">
         <div>
-          <h1 className="flex items-center gap-2 text-2xl font-bold tracking-tight">
+          <p className="text-sm font-medium text-primary">{hello}{firstName ? `, ${firstName}` : ""}</p>
+          <h1 className="flex items-center gap-2 text-2xl font-bold tracking-tight sm:text-3xl">
             Tableau de bord <PageHelp slug="premiers-pas" />
           </h1>
           <p className="text-sm text-muted-foreground">
@@ -56,8 +66,14 @@ export default async function Dashboard({ searchParams }: PageProps<"/">) {
         <QuickAction href="/express" icon={Zap} label="PDV Express" tone="bg-primary text-white col-span-2 md:col-span-1" tour="express" />
         <QuickAction href="/pdv?op=deposit" icon={ArrowDownToLine} label="Dépôt détaillé" tone="bg-navy text-white" />
         <QuickAction href="/pdv?op=withdrawal" icon={ArrowUpFromLine} label="Retrait détaillé" tone="bg-card text-foreground ring-1 ring-border" />
-        {personal && <QuickAction href="/caisse?op=given" icon={HandCoins} label="Caisse de gestion" tone="bg-card text-foreground ring-1 ring-border" />}
+        <QuickAction href="/cloture" icon={Calculator} label="Clôture de caisse" tone="bg-card text-foreground ring-1 ring-border" />
       </div>
+
+      {/* Tendance et autonomie de liquidité */}
+      <section className="grid gap-3 lg:grid-cols-[1.6fr_1fr]">
+        <TrendChart points={series} />
+        <LiquidityCard items={coverage} canManage={can(ctx.role, "funds.manage")} showPos={!posId} />
+      </section>
 
       {/* Soldes : physique et électronique séparés */}
       <section className="space-y-3">
@@ -127,8 +143,8 @@ export default async function Dashboard({ searchParams }: PageProps<"/">) {
 
 function QuickAction({ href, icon: Icon, label, tone, tour }: { href: string; icon: typeof Receipt; label: string; tone: string; tour?: string }) {
   return (
-    <Link href={href} data-tour={tour} className={`flex h-20 items-center gap-3 rounded-2xl px-4 text-lg font-semibold shadow-sm transition-transform active:scale-[0.98] ${tone}`}>
-      <Icon className="size-7" />
+    <Link href={href} data-tour={tour} className={`flex h-16 items-center gap-3 rounded-2xl px-4 text-base font-semibold shadow-sm transition-all hover:-translate-y-0.5 hover:shadow-md active:scale-[0.98] sm:h-20 sm:text-lg ${tone}`}>
+      <Icon className="size-6 shrink-0 sm:size-7" />
       {label}
     </Link>
   );

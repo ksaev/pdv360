@@ -25,6 +25,7 @@ import {
   ChevronsUpDown,
   MapPin,
   RefreshCw,
+  Calculator,
 } from "lucide-react";
 import { authClient } from "@/lib/auth-client";
 import { clearLocalSession, unsyncedCount } from "@/lib/offline/sync";
@@ -55,6 +56,7 @@ const GROUPS: Group[] = [
     title: "Trésorerie",
     items: [
       { href: "/caisses", label: "Caisses & puces", icon: Wallet, tour: "nav-caisses" },
+      { href: "/cloture", label: "Clôture de caisse", icon: Calculator, perm: "op.create" },
       { href: "/commissions", label: "Commissions", icon: Percent, tour: "nav-commissions" },
       { href: "/caisse", label: "Dépenses & avances", icon: HandCoins, perm: "personal.manage" },
       { href: "/personnes", label: "Personnes", icon: Users, perm: "personal.manage" },
