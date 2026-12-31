@@ -46,7 +46,7 @@ export default async function CommissionsPage({ searchParams }: PageProps<"/comm
       </PageHeader>
 
       <Panel flush title="À percevoir des opérateurs" description="Cumul de toutes les périodes">
-        <ul className="grid gap-px bg-border [grid-template-columns:repeat(auto-fit,minmax(min(100%,15rem),1fr))]">
+        <ul className="grid overflow-hidden [&>*]:shadow-[0_0_0_0.5px_var(--border)] [grid-template-columns:repeat(auto-fit,minmax(min(100%,15rem),1fr))]">
           {pending.map((p) => (
             <li key={p.service_id} className="flex flex-col bg-card px-4 py-4 sm:px-5">
               <span className="text-sm font-medium">{p.service_name}</span>

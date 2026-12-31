@@ -43,6 +43,10 @@ Chaque Server Action commence par `deny(ctx, permission)` ; l'interface ne fait 
 - `references.ts` : référence opérateur en ajout seul (`operator_references`), unicité par opérateur, motif obligatoire en correction.
 - `operation_confirmations` : confirmation manuelle unique, avec auteur et date.
 
+## Comptes associés (`lib/ledger/partners.ts`, migration 006)
+
+Un `partnership` relie deux organisations (A crée, B rejoint par un lien à usage unique). Un `partner_movement` indique qui a payé (`a` ou `b`), son statut, et l'opération de caisse de chaque côté (`tx_a`, `tx_b`, types `partner_in` / `partner_out`, sans effet sur le revenu). Solde = confirmé payé par A − confirmé payé par B. `partner_events` garde l'historique. Accès : propriétaire et gérant (`partner.manage`).
+
 ## Hors connexion (`lib/offline/`)
 
 - Dexie `pdv360` : `outbox` (charges utiles chiffrées AES-GCM, clé non exportable), `cache` (référentiels), `meta`.

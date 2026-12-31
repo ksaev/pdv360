@@ -62,6 +62,11 @@ export default async function OperationPage({ params }: PageProps<"/operations/[
   const correctHref =
     op.scope === "pdv" ? `/pdv?replaces=${op.id}` : op.scope === "personal" ? `/caisse?replaces=${op.id}` : `/caisses?replaces=${op.id}#fonds`;
 
+  const isPartner = op.type === "partner_in" || op.type === "partner_out";
+  const partner = isPartner
+    ? (await db.query<{ partnership_id: string; active: boolean }>(`SELECT partnership_id, status IN ('pending','confirmed') AS active FROM partner_movements WHERE tx_a = $1 OR tx_b = $1`, [id])).rows[0]
+    : null;
+
   const fields: [string, string | null][] = [
     ["Référence", op.reference],
     ["Référence opérateur", currentRef ?? (op.service_id ? "Non renseignée" : null)],
@@ -230,6 +235,11 @@ export default async function OperationPage({ params }: PageProps<"/operations/[
 
       <div className="space-y-5 max-lg:contents">
       <div className="max-lg:order-1">
+      {partner && can(ctx.role, "partner.manage") && (
+        <Panel title="Compte associé" description="Cette opération suit un mouvement partagé avec un associé.">
+          <Link href={`/associes/${partner.partnership_id}`} className="text-sm font-semibold text-primary hover:underline">Ouvrir le compte</Link>
+        </Panel>
+      )}
       <OperationActions
         id={op.id}
         voided={voided}
@@ -246,7 +256,7 @@ export default async function OperationPage({ params }: PageProps<"/operations/[
         perms={{
           reference: can(ctx.role, "op.reference"),
           confirm: can(ctx.role, "op.confirm"),
-          void: can(ctx.role, "op.void"),
+          void: can(ctx.role, "op.void") && (!isPartner || (!voided && !partner?.active)),
           sign: can(ctx.role, "op.sign"),
           receipt: can(ctx.role, "receipt.issue"),
         }}

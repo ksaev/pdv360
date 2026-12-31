@@ -68,7 +68,7 @@ export function TrendChart({ points }: { points: Point[] }) {
         <span className="amount font-semibold">{fmt(metric, values[active])}{total > 0 && <span className="font-normal text-muted-foreground"> · max {fmt(metric, max)}</span>}</span>
       </div>
 
-      <div className="relative mt-2 min-h-44 flex-1 sm:min-h-56" onMouseLeave={() => setHover(null)}>
+      <div className="relative mt-2 min-h-40 flex-1 sm:min-h-48" onMouseLeave={() => setHover(null)}>
         <div className="pointer-events-none absolute inset-x-0 top-0 border-t border-dashed border-border" aria-hidden />
         {!points.some((p) => p.count > 0) && (
           <p className="absolute inset-0 grid place-items-center text-sm text-muted-foreground">Aucune opération sur ces {points.length} jours.</p>
@@ -84,10 +84,10 @@ export function TrendChart({ points }: { points: Point[] }) {
                 onMouseEnter={() => setHover(i)}
                 onFocus={() => setHover(i)}
                 onClick={() => setHover(i)}
-                className="group flex h-full flex-1 items-end"
+                className="group flex h-full flex-1 items-end justify-center"
               >
                 <span
-                  className={cn("block w-full rounded-t-[4px] bg-primary transition-opacity", hover !== null && hover !== i && "opacity-45")}
+                  className={cn("block w-full max-w-7 rounded-t-[4px] transition-colors", active === i ? "bg-primary" : "bg-primary/35 group-hover:bg-primary/60")}
                   style={{ height: values[i] > 0 ? `max(${h}%, 3px)` : "0px" }}
                 />
               </button>

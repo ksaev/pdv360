@@ -19,7 +19,7 @@ export function ThemeToggle({ className }: { className?: string }) {
     () => false,
   );
   return (
-    <div role="radiogroup" aria-label="Thème" className={cn("inline-flex rounded-lg bg-white/5 p-0.5 ring-1 ring-white/10", className)}>
+    <div role="radiogroup" aria-label="Thème" className={cn("inline-flex rounded-lg bg-current/5 p-0.5 ring-1 ring-current/10", className)}>
       {OPTIONS.map((o) => (
         <button
           key={o.value}
@@ -29,8 +29,8 @@ export function ThemeToggle({ className }: { className?: string }) {
           title={o.label}
           onClick={() => setTheme(o.value)}
           className={cn(
-            "grid size-[26px] place-items-center rounded-md text-current/70 transition-colors hover:text-current",
-            mounted && theme === o.value && "bg-white/15 text-current",
+            "grid size-8 place-items-center rounded-md text-current/70 transition-colors hover:text-current",
+            mounted && theme === o.value && "bg-current/15 text-current",
           )}
         >
           <o.icon className="size-4" />

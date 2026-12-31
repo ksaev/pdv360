@@ -23,23 +23,14 @@ function autonomy(c: Coverage) {
 /** Soldes du point de vente et autonomie estimée. Espèces et électronique ne sont jamais additionnés. */
 export function LiquidityCard({ items, canManage, showPos }: { items: Coverage[]; canManage: boolean; showPos: boolean }) {
   const alerts = items.filter((c) => c.level === "critical" || c.level === "warning").length;
-  const total = (kind: string) => items.filter((c) => c.wallet.kind === kind).reduce((s, c) => s + c.wallet.balance, 0);
   return (
     <Panel
       flush
-      title="Soldes et autonomie"
+      title="Caisse et puces"
       description={alerts > 0 ? `${alerts} solde${alerts > 1 ? "s" : ""} à recharger ou à surveiller` : "Espèces et puces du point de vente"}
       action={canManage && <Link href="/caisses#fonds" className="text-sm font-semibold text-primary hover:underline">Transférer</Link>}
     >
       <div className="flex h-full flex-col" data-tour="liquidity">
-        <dl className="grid grid-cols-2 gap-px border-b border-border bg-border">
-          {([["Espèces", total("cash")], ["Électronique", total("electronic")]] as const).map(([label, value]) => (
-            <div key={label} className="bg-card px-4 py-3 sm:px-5">
-              <dt className="text-xs text-muted-foreground">{label}</dt>
-              <dd className={cn("amount mt-0.5 text-lg font-bold", value < 0 && "text-danger")}>{formatAmount(value)}</dd>
-            </div>
-          ))}
-        </dl>
         <ul className="flex flex-1 flex-col divide-y divide-border">
           {items.length === 0 && <li className="px-5 py-6 text-sm text-muted-foreground">Aucune caisse ni puce active.</li>}
           {items.slice(0, 6).map((c) => {

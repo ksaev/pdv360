@@ -61,7 +61,7 @@
 /* PDV 360 — design system (voir docs/CHARTE-GRAPHIQUE.md)
    Bleu nuit #0B1F44 · Bleu électrique #2563EB · Blanc · Gris clair #F3F4F6 · Or discret #C9A34A */
 :root {
-  --background: #f3f4f6;
+  --background: #f6f7f9;
   --foreground: #0b1f44;
   --card: #ffffff;
   --card-foreground: #0b1f44;
@@ -166,8 +166,8 @@
 /* Cadre standard : une seule définition du rayon, du filet et de l'ombre pour toute l'application */
 @utility panel {
   background-color: var(--card);
-  border-radius: 1rem;
-  box-shadow: 0 0 0 1px var(--border), 0 1px 2px rgb(11 31 68 / 0.05);
+  border-radius: 0.875rem;
+  box-shadow: 0 0 0 1px var(--border);
 }
 /* Champs natifs (select, date) alignés sur les autres champs */
 @utility field {
@@ -196,8 +196,9 @@ select.field {
 }
 @utility scrollbar-slim {
   scrollbar-width: thin;
-  scrollbar-color: rgb(255 255 255 / 0.2) transparent;
+  scrollbar-color: var(--input) transparent;
 }
+@utility scrollbar-none { scrollbar-width: none; }
 
 /* Tableaux de données : alignés sur ordinateur, transformés en fiches sur mobile (libellé = data-label) */
 .data-table { width: 100%; font-size: 0.875rem; }

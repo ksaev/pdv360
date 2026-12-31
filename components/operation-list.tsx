@@ -6,8 +6,8 @@ import { formatDateTime } from "@/lib/format";
 import { EmptyState } from "@/components/shell/page";
 import { cn } from "@/lib/utils";
 
-const IN_TYPES = ["withdrawal", "received", "commission_payout"];
-const OUT_TYPES = ["deposit", "given", "expense", "advance", "transfer_for_other"];
+const IN_TYPES = ["withdrawal", "received", "commission_payout", "partner_in"];
+const OUT_TYPES = ["deposit", "given", "expense", "advance", "transfer_for_other", "partner_out"];
 
 function details(op: OperationListItem, withPos: boolean) {
   return [

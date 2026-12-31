@@ -377,6 +377,15 @@ export async function recordOperation(tx: Db, orgId: string, input: RecordInput)
       movementInput = { type, amount, walletId: w.id, sign: input.sign === -1 ? -1 : 1 };
       break;
     }
+    case "partner_in":
+    case "partner_out": {
+      const w = await getWallet(tx, orgId, input.walletId);
+      walletId = w.id;
+      posId = w.pos_id;
+      personId = null;
+      movementInput = { type, amount, walletId: w.id };
+      break;
+    }
     default:
       throw new BusinessError("Type d'opération inconnu");
   }
@@ -522,6 +531,11 @@ export async function voidOperation(tx: Db, orgId: string, transactionId: string
   const t = rows[0];
   if (!t) throw new BusinessError("Opération introuvable");
   if (t.status === "voided") throw new BusinessError("Opération déjà annulée");
+  // Écriture liée à un mouvement entre associés encore actif : les deux côtés doivent rester d'accord.
+  if (t.type === "partner_in" || t.type === "partner_out") {
+    const linked = await tx.query(`SELECT 1 FROM partner_movements WHERE (tx_a = $1 OR tx_b = $1) AND status IN ('pending','confirmed')`, [t.id]);
+    if (linked.rows[0]) throw new BusinessError("Cette opération est liée à un compte associé : annulez le mouvement depuis « Associés »");
+  }
 
   // Un engagement ayant des remboursements valides ne peut pas être annulé.
   const c = await tx.query<{ id: string }>(`SELECT id FROM commitments WHERE origin_transaction_id = $1`, [t.id]);

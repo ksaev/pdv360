@@ -57,7 +57,7 @@ export default async function CaissesPage({ searchParams }: PageProps<"/caisses"
               )
             }
           >
-            <ul className="grid gap-px bg-border [grid-template-columns:repeat(auto-fit,minmax(min(100%,13.5rem),1fr))]">
+            <ul className="grid overflow-hidden [&>*]:shadow-[0_0_0_0.5px_var(--border)] [grid-template-columns:repeat(auto-fit,minmax(min(100%,13.5rem),1fr))]">
               {[...cash, ...elec].map((w) => (
                 <WalletCell key={w.id} w={w} />
               ))}

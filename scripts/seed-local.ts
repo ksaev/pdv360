@@ -3,6 +3,7 @@
 // Usage : npm run db:seed-local
 // Les identifiants sont lus (ou générés puis enregistrés) dans .env.development.local (ignoré par git) :
 //   DEV_TEST_EMAIL / DEV_TEST_PASSWORD (propriétaire) · DEV_TEST_AGENT_EMAIL / DEV_TEST_AGENT_PASSWORD (agent)
+//   DEV_TEST_PARTNER_EMAIL / DEV_TEST_PARTNER_PASSWORD (associé, avec sa propre entreprise)
 import { appendFileSync, existsSync } from "node:fs";
 import { randomBytes } from "node:crypto";
 import { Pool, types } from "pg";
@@ -10,6 +11,7 @@ import type { Db } from "../lib/db-types";
 import { newId } from "../lib/db-types";
 import { recordOperation, type RecordInput } from "../lib/ledger/core";
 import { ensureOrgSetup } from "../lib/ledger/setup";
+import { confirmMovement, createPartnership, declareMovement, joinPartnership, type DeclareInput } from "../lib/ledger/partners";
 
 types.setTypeParser(20, Number);
 types.setTypeParser(1700, Number);
@@ -33,6 +35,7 @@ function credential(key: string, make: () => string) {
 const pwd = () => `Test-${randomBytes(6).toString("base64url")}9!`;
 const OWNER = { name: "Gérant Démo", email: credential("DEV_TEST_EMAIL", () => "gerant@demo.local"), password: credential("DEV_TEST_PASSWORD", pwd) };
 const AGENT = { name: "Agent Démo", email: credential("DEV_TEST_AGENT_EMAIL", () => "agent@demo.local"), password: credential("DEV_TEST_AGENT_PASSWORD", pwd) };
+const PARTNER = { name: "Associé Démo", email: credential("DEV_TEST_PARTNER_EMAIL", () => "associe@demo.local"), password: credential("DEV_TEST_PARTNER_PASSWORD", pwd) };
 
 async function signUp(u: { name: string; email: string; password: string }) {
   const r = await fetch(`${APP}/api/auth/sign-up/email`, {
@@ -47,6 +50,7 @@ async function signUp(u: { name: string; email: string; password: string }) {
 async function main() {
   await signUp(OWNER);
   await signUp(AGENT);
+  await signUp(PARTNER);
   const pool = new Pool({ connectionString: url, max: 1 });
   const c = await pool.connect();
   const tx = async <T>(actor: string, fn: (t: Db) => Promise<T>) => {
@@ -90,6 +94,35 @@ async function main() {
       tx(ownerId, (t) => recordOperation(t, org, { idempotencyKey: `seed-local-${key}`, posId: pos, ...i }));
     const back = (d: number, h: number) => new Date(Date.now() - d * 86400000 - h * 3600000);
 
+    /** Un associé avec sa propre entreprise, des mouvements confirmés et deux qui attendent une réponse. */
+    async function seedPartner() {
+      const partnerId = await uid(PARTNER.email);
+      if ((await c.query(`SELECT 1 FROM partnerships WHERE org_a = $1`, [org])).rows[0]) return;
+      let org2 = (await c.query(`SELECT org_id FROM org_members WHERE user_id = $1 AND role = 'owner' LIMIT 1`, [partnerId])).rows[0]?.org_id as string;
+      if (!org2) {
+        org2 = newId("org");
+        await tx(partnerId, async (t) => {
+          await t.query(`INSERT INTO organizations (id, name, created_by) VALUES ($1, 'Associé Démo Services', $2)`, [org2, partnerId]);
+          await t.query(`INSERT INTO org_members (org_id, user_id, role) VALUES ($1, $2, 'owner')`, [org2, partnerId]);
+          const p2 = await ensureOrgSetup(t, org2, "Associé Démo Services");
+          await t.query(`INSERT INTO user_prefs (user_id, active_org_id, active_pos_id) VALUES ($1,$2,$3) ON CONFLICT (user_id) DO NOTHING`, [partnerId, org2, p2]);
+        });
+      }
+      const hash = newId("demo");
+      const id = await tx(ownerId, (t) => createPartnership(t, org, { partnerName: PARTNER.name, myName: OWNER.name, tokenHash: hash, expiresAt: new Date(Date.now() + 86400000) }));
+      await tx(partnerId, (t) => joinPartnership(t, org2, partnerId, hash));
+      const move = async (byPartner: boolean, confirm: boolean, i: Omit<DeclareInput, "idempotencyKey">) => {
+        const [me, mine, him, his] = byPartner ? [partnerId, org2, ownerId, org] : [ownerId, org, partnerId, org2];
+        const m = await tx(me, (t) => declareMovement(t, mine, id, { idempotencyKey: newId("seed"), ...i }));
+        if (confirm) await tx(him, (t) => confirmMovement(t, his, m.id));
+      };
+      await move(true, true, { kind: "transfer", iPaid: true, amount: 300000, channel: "uv", operator: "Wave", occurredAt: back(9, 0) });
+      await move(false, true, { kind: "transfer", iPaid: true, amount: 120000, channel: "cash", occurredAt: back(6, 0) });
+      await move(true, true, { kind: "third_party", iPaid: true, amount: 25000, channel: "uv", operator: "Orange Money", beneficiaryName: "Cliente Démo", occurredAt: back(3, 0) });
+      await move(true, false, { kind: "transfer", iPaid: true, amount: 80000, channel: "uv", operator: "Wave", occurredAt: back(0, 1) });
+      await move(false, false, { kind: "transfer", iPaid: true, amount: 50000, channel: "cash", occurredAt: back(0, 0) });
+    }
+
     const already = (await c.query(`SELECT count(*)::int AS n FROM transactions WHERE org_id = $1`, [org])).rows[0].n;
     if (already === 0) {
       const openings: [string, number][] = [["Caisse espèces", 600000], ["Puce Orange Money", 900000], ["Puce MTN MoMo", 300000], ["Puce Wave", 60000], ["Puce Moov Money", 150000]];
@@ -124,9 +157,10 @@ async function main() {
         }
       }
     }
+    await seedPartner();
     console.log(n ? `✔ ${n} opérations de démonstration ajoutées` : "Données de démonstration déjà à jour.");
-    console.log(`✔ Propriétaire : ${OWNER.email} · Agent : ${AGENT.email}`);
-    console.log(`  Mots de passe : voir ${ENV_FILE} (DEV_TEST_PASSWORD, DEV_TEST_AGENT_PASSWORD).`);
+    console.log(`✔ Propriétaire : ${OWNER.email} · Agent : ${AGENT.email} · Associé : ${PARTNER.email}`);
+    console.log(`  Mots de passe : voir ${ENV_FILE} (DEV_TEST_PASSWORD, DEV_TEST_AGENT_PASSWORD, DEV_TEST_PARTNER_PASSWORD).`);
   } finally {
     c.release();
     await pool.end();

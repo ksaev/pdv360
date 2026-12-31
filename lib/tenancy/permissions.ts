@@ -19,6 +19,7 @@ export const PERMISSIONS = {
   "receipt.issue": ["owner", "manager", "agent"],
   "funds.manage": ["owner", "manager"], // soldes d'ouverture, transferts, ajustements
   "personal.manage": ["owner", "manager"], // dépenses, avances, remboursements
+  "partner.manage": ["owner", "manager"], // comptes associés : déclarer, confirmer, refuser
   "report.view": ["owner", "manager", "viewer"],
   "report.export": ["owner", "manager"],
   "pos.all": ["owner", "manager", "viewer"], // voir tous les PDV de l'organisation

@@ -4,7 +4,7 @@ import { getSessionCookie } from "better-auth/cookies";
 // Vérification optimiste : sans cookie de session, redirection vers /login.
 // La vérification réelle (session + appartenance + rôle) est faite côté serveur dans chaque page, action et route.
 // Les routes /api vérifient elles-mêmes la session (réponse 401 JSON, pas de redirection).
-// Pages publiques : présentation (/decouvrir), connexion, invitation, vérification de reçu (/v), charte graphique (/marque), ressources de marque.
+// Pages publiques : présentation (/decouvrir), connexion, invitation, compte associé (/associe/…), vérification de reçu (/v), charte graphique (/marque), ressources de marque.
 export function proxy(request: NextRequest) {
   if (!getSessionCookie(request)) {
     // Visiteur sur la racine : page de présentation ; ailleurs : connexion.
@@ -16,6 +16,6 @@ export function proxy(request: NextRequest) {
 
 export const config = {
   matcher: [
-    "/((?!login|decouvrir|installer|invitation|v/|marque|brand|api/|_next|icon|apple-icon|manifest|sw\.js|offline\.html|favicon|robots\.txt).*)",
+    "/((?!login|decouvrir|installer|invitation|associe/|v/|marque|brand|api/|_next|icon|apple-icon|manifest|sw\.js|offline\.html|favicon|robots\.txt).*)",
   ],
 };

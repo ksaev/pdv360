@@ -66,6 +66,7 @@ avec raccourcis (Express, Historique, Caisses, Synchronisation).
 - **Clôture de caisse** (`/cloture`) : billetage FCFA (billets 10 000 → 500, pièces 500 → 5), solde théorique lu sous verrou côté serveur, écart = compté − théorique. Comptage à l'aveugle pour les agents (le théorique s'affiche après validation). Une clôture est immuable et **ne modifie jamais un solde** : un écart se régularise par un ajustement tracé. Rapport partageable sur WhatsApp.
 - **Autonomie de liquidité** (tableau de bord) : pour chaque caisse et puce du PDV, sorties moyennes par jour d'activité sur 14 jours et 90e centile des sorties. Alerte « À réapprovisionner » si le solde est nul, inférieur à une opération typique ou à une demi-journée ; « Vigilance » sous une journée. Affiché comme une estimation, jamais comme une garantie.
 - **Tendance 14 jours** : revenu, nombre d'opérations ou volume par jour local, avec variation des 7 derniers jours vs les 7 précédents.
+- **Comptes associés** : deux entreprises partagent un relevé. L'une déclare, l'autre confirme ; seul le confirmé change le solde « qui doit combien ». Une annulation après confirmation demande l'accord des deux. Chacune choisit, en privé, la caisse concernée chez elle.
 
 ## Page commerciale
 

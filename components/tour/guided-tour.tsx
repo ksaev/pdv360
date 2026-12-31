@@ -7,7 +7,7 @@ import { ArrowLeft, ArrowRight, X, PlayCircle, RotateCcw } from "lucide-react";
 import { markTourDone } from "@/app/actions/context";
 import { BrandSymbol } from "@/components/brand/logo";
 import { formatAmount } from "@/lib/domain/money";
-import type { Role } from "@/lib/tenancy/permissions";
+import { can, type Role } from "@/lib/tenancy/permissions";
 import { cn } from "@/lib/utils";
 
 type Step = { id: string; target?: string; title: string; body: React.ReactNode; demo?: "deposit" | "withdrawal" };
@@ -64,7 +64,7 @@ const STEPS: Step[] = [
   {
     id: "dashboard",
     target: "nav-dashboard",
-    title: "Le tableau de bord",
+    title: "L'accueil",
     body: <>Vos soldes du jour, les volumes de dépôts et retraits, vos revenus (frais + commissions) et les opérations récentes, pour le point de vente actif.</>,
   },
   {
@@ -84,11 +84,17 @@ const STEPS: Step[] = [
       </>
     ),
   },
+  {
+    id: "partners",
+    target: "nav-associes",
+    title: "Vos associés",
+    body: <>Suivez l&apos;argent envoyé, reçu ou rechargé pour l&apos;autre. Chaque mouvement est confirmé des deux côtés, et vous voyez le même solde.</>,
+  },
   { id: "deposit", title: "Exemple : un dépôt", demo: "deposit", body: <>Le client vous donne des espèces, vous lui envoyez de l&apos;argent électronique.</> },
   { id: "withdrawal", title: "Exemple : un retrait", demo: "withdrawal", body: <>Le client vous envoie de l&apos;argent électronique, vous lui remettez des espèces.</> },
   {
     id: "commissions",
-    target: "nav-commissions",
+    target: "nav-caisses",
     title: "Les commissions",
     body: (
       <>
@@ -148,7 +154,7 @@ export function startTour() {
 
 export function GuidedTour({ autoStart, role }: { autoStart: boolean; role: Role }) {
   const pathname = usePathname();
-  const steps = STEPS.filter((s) => role !== "viewer" || (s.id !== "deposit" && s.id !== "withdrawal"));
+  const steps = STEPS.filter((s) => role !== "viewer" || (s.id !== "deposit" && s.id !== "withdrawal")).filter((s) => s.id !== "partners" || can(role, "partner.manage"));
   const [state, setState] = useState<"idle" | "running" | "paused">("idle");
   const [i, setI] = useState(0);
   const [rect, setRect] = useState<DOMRect | null>(null);
@@ -214,7 +220,7 @@ export function GuidedTour({ autoStart, role }: { autoStart: boolean; role: Role
   }
 
   if (state === "paused")
-    return pathname !== "/" && pathname !== "/aide" ? null : (
+    return pathname !== "/aide" ? null : (
       <button
         type="button"
         onClick={() => setState("running")}
