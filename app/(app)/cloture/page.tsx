@@ -1,3 +1,4 @@
+import { PageHeader } from "@/components/shell/page";
 import { requireContext, scopePos } from "@/lib/tenancy/context";
 import { can } from "@/lib/tenancy/permissions";
 import { db, walletBalances } from "@/lib/data";
@@ -26,16 +27,10 @@ export default async function CloturePage({ searchParams }: PageProps<"/cloture"
   const posName = ctx.poses.find((p) => p.id === posId)?.name ?? ctx.posName;
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-col gap-3 md:flex-row md:items-end md:justify-between">
-        <div>
-          <h1 className="text-2xl font-bold tracking-tight">Clôture de caisse</h1>
-          <p className="text-sm text-muted-foreground">
-            {ctx.orgName} · {posName} · comptez les billets et pièces, PDV 360 calcule l&apos;écart.
-          </p>
-        </div>
+    <div className="space-y-5">
+      <PageHeader title="Clôture de caisse" description={`${posName} · comptez billets et pièces, PDV 360 calcule l'écart.`}>
         <PosScope current={posId} poses={ctx.poses} allowAll={false} />
-      </div>
+      </PageHeader>
       <ClosingClient
         wallets={cash.map((w) => ({ id: w.id, name: w.name, balance: showExpected ? w.balance : null }))}
         puces={electronic.map((w) => ({ name: w.name, balance: w.balance, color: w.service_color }))}

@@ -168,7 +168,8 @@ export function PdvForm({
   if (float) flows.push({ label: float.name, value: `${floatFlow >= 0 ? "+" : ""}${formatAmount(floatFlow)}`, tone: floatFlow >= 0 ? "positive" : "negative" });
 
   return (
-    <div className="space-y-5">
+    <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_22rem] xl:grid-cols-[minmax(0,1fr)_25rem]">
+      <div className="panel space-y-5 p-4 sm:p-6">
       {defaults.replacesId && (
         <div className="rounded-xl bg-warning-soft px-4 py-3 text-sm text-warning ring-1 ring-warning/20">
           Correction de l&apos;opération annulée <strong>{defaults.replacesRef}</strong>. La nouvelle opération y sera liée.
@@ -187,8 +188,8 @@ export function PdvForm({
             type="button"
             onClick={() => setOp(k)}
             className={cn(
-              "flex h-16 items-center justify-center gap-2 rounded-2xl text-lg font-bold ring-1 ring-border transition-colors",
-              op === k ? (k === "deposit" ? "bg-primary text-white ring-primary" : "bg-navy text-white ring-navy") : "bg-card text-navy",
+              "flex h-16 items-center justify-center gap-2 rounded-xl text-lg font-bold ring-1 ring-border transition-colors",
+              op === k ? "bg-primary text-white ring-primary" : "bg-card hover:bg-muted",
             )}
           >
             <Icon className="size-6" /> {label}
@@ -198,7 +199,7 @@ export function PdvForm({
 
       {/* Service */}
       <div className="space-y-2">
-        <Label>Service</Label>
+        <Label>Opérateur</Label>
         <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
           {services.map((s) => {
             const w = wallets.find((x) => x.service_id === s.id);
@@ -208,13 +209,13 @@ export function PdvForm({
                 type="button"
                 onClick={() => setServiceId(s.id)}
                 className={cn(
-                  "rounded-xl bg-card px-3 py-2.5 text-left ring-1 ring-border transition-shadow",
-                  serviceId === s.id && "ring-3 ring-primary",
+                  "min-w-0 rounded-xl bg-card px-3 py-2.5 text-left ring-1 ring-border transition-shadow",
+                  serviceId === s.id && "bg-accent ring-2 ring-primary",
                 )}
               >
-                <div className="flex items-center gap-2 font-semibold">
-                  <span className="size-3 rounded-full" style={{ background: s.color }} />
-                  {s.name}
+                <div className="flex items-center gap-2 text-[15px] font-semibold">
+                  <span className="size-2.5 shrink-0 rounded-full" style={{ background: s.color }} />
+                  <span className="truncate">{s.name}</span>
                 </div>
                 {w && <div className="amount text-xs text-muted-foreground">Solde {formatAmount(w.balance)}</div>}
               </button>
@@ -232,7 +233,7 @@ export function PdvForm({
       </div>
 
       {op !== "commission_payout" && (
-        <div className="grid grid-cols-2 gap-3">
+        <div className="grid gap-3 sm:grid-cols-2">
           <div className="space-y-1.5">
             <Label htmlFor="fee">
               Frais client {tariff?.feeRule && <span className="text-muted-foreground">(grille : {describeRule(tariff.feeRule)})</span>}
@@ -247,20 +248,6 @@ export function PdvForm({
           </div>
         </div>
       )}
-
-      {/* Résumé instantané */}
-      {amount ? (
-        <div className="rounded-2xl bg-navy p-4 text-white">
-          {op === "deposit" && (
-            <Row label="Total à encaisser en espèces" value={formatAmount(cashFlow)} big />
-          )}
-          {op === "withdrawal" && <Row label="Espèces à remettre au client" value={formatAmount(-cashFlow)} big />}
-          {op === "commission_payout" && <Row label="Crédit sur le portefeuille" value={formatAmount(amount)} big />}
-          {op !== "commission_payout" && (
-            <Row label="Revenu de l'opération (frais + commission)" value={formatAmount(fee + commission)} />
-          )}
-        </div>
-      ) : null}
 
       <div className="grid gap-3 sm:grid-cols-3">
         <div className="space-y-1.5">
@@ -285,7 +272,7 @@ export function PdvForm({
         <ChevronDown className={cn("size-4 transition-transform", more && "rotate-180")} /> Plus d&apos;options
       </button>
       {more && (
-        <div className="grid gap-3 rounded-2xl bg-card p-4 ring-1 ring-border sm:grid-cols-2">
+        <div className="grid gap-3 rounded-xl p-4 ring-1 ring-border sm:grid-cols-2">
           <div className="space-y-1.5">
             <Label htmlFor="when">Date et heure (vide = maintenant)</Label>
             <Input id="when" type="datetime-local" max={toLocalInput()} value={occurredAt} onChange={(e) => setOccurredAt(e.target.value)} className="h-11" />
@@ -293,7 +280,7 @@ export function PdvForm({
           {cashWallets.length > 1 && (
             <div className="space-y-1.5">
               <Label htmlFor="cash">Caisse espèces</Label>
-              <select id="cash" value={cashWalletId} onChange={(e) => setCashWalletId(e.target.value)} className="h-11 w-full rounded-lg border bg-card px-3">
+              <select id="cash" value={cashWalletId} onChange={(e) => setCashWalletId(e.target.value)} className="field">
                 {cashWallets.map((w) => (
                   <option key={w.id} value={w.id}>
                     {w.name} ({formatAmount(w.balance)})
@@ -310,7 +297,7 @@ export function PdvForm({
             <button
               type="button"
               onClick={() => setOp(op === "commission_payout" ? "deposit" : "commission_payout")}
-              className="inline-flex items-center gap-2 text-sm font-medium text-navy underline"
+              className="inline-flex items-center gap-2 text-sm font-medium text-primary underline"
             >
               <Coins className="size-4" />
               {op === "commission_payout" ? "Revenir aux dépôts / retraits" : "Enregistrer un versement de commissions de l'opérateur"}
@@ -325,16 +312,41 @@ export function PdvForm({
         </div>
       )}
 
+      </div>
+
+      {/* Récapitulatif toujours visible */}
+      <aside className="panel space-y-4 p-4 sm:p-5 lg:sticky lg:top-6">
+        <div>
+          <h2 className="text-[15px] font-semibold">Récapitulatif</h2>
+          <p className="text-[13px] text-muted-foreground">{typeLabel} · {service?.name ?? "—"}</p>
+        </div>
+        <dl className="space-y-2 text-[15px]">
+          <Row label="Montant" value={formatAmount(amount ?? 0)} />
+          {op !== "commission_payout" && (
+            <>
+              <Row label="Frais client" value={formatAmount(fee)} />
+              <Row label={`Commission ${commissionCredited ? "(créditée)" : "(à percevoir)"}`} value={formatAmount(commission)} />
+              <Row label="Votre revenu" value={formatAmount(fee + commission)} />
+            </>
+          )}
+          <Row
+            big
+            label={op === "deposit" ? "À encaisser" : op === "withdrawal" ? "À remettre au client" : "Crédité sur la puce"}
+            value={formatAmount(op === "commission_payout" ? (amount ?? 0) : Math.abs(cashFlow))}
+          />
+        </dl>
       <Button
-        className="h-16 w-full text-lg font-bold"
+        className="h-14 w-full text-base font-bold"
         onClick={() => {
           const err = validate();
           if (err) return toast.error(err);
           setConfirming(true);
         }}
       >
-        Valider {typeLabel.toLowerCase()}
+        Vérifier et valider
       </Button>
+        <p className="text-xs text-muted-foreground">Un dernier écran vous montre l&apos;opération avant son enregistrement.</p>
+      </aside>
 
       {confirming && (
         <ConfirmOperation
@@ -357,9 +369,9 @@ export function PdvForm({
 
 function Row({ label, value, big }: { label: string; value: string; big?: boolean }) {
   return (
-    <div className="flex items-baseline justify-between gap-3 py-0.5">
-      <span className={cn("text-blue-100", big ? "text-sm" : "text-xs")}>{label}</span>
-      <span className={cn("amount font-bold", big ? "text-3xl" : "text-base text-blue-100")}>{value}</span>
+    <div className={cn("flex items-baseline justify-between gap-3", big && "border-t pt-3")}>
+      <dt className={big ? "font-semibold" : "text-muted-foreground"}>{label}</dt>
+      <dd className={cn("amount", big ? "text-2xl font-bold" : "font-semibold")}>{value}</dd>
     </div>
   );
 }

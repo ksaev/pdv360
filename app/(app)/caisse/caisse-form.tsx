@@ -178,13 +178,14 @@ export function CaisseForm({
     : [];
 
   return (
-    <div className="space-y-5">
+    <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_22rem] xl:grid-cols-[minmax(0,1fr)_25rem]">
+      <div className="panel space-y-5 p-4 sm:p-6">
       {defaults.replacesId && (
         <div className="rounded-xl bg-warning-soft px-4 py-3 text-sm text-warning ring-1 ring-warning/20">
           Correction de l&apos;opération annulée <strong>{defaults.replacesRef}</strong>.
         </div>
       )}
-      <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+      <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:max-xl:grid-cols-2">
         {TYPES.map((t) => (
           <button
             key={t.key}
@@ -194,14 +195,14 @@ export function CaisseForm({
               setIsDebt(false);
             }}
             className={cn(
-              "flex items-center gap-3 rounded-2xl bg-card p-3 text-left ring-1 ring-border transition-colors",
-              type === t.key && "bg-navy text-white ring-navy",
+              "flex min-w-0 items-center gap-2 rounded-xl bg-card p-3 text-left max-sm:flex-col max-sm:items-start sm:gap-3 lg:max-xl:flex-col lg:max-xl:items-start lg:max-xl:gap-1.5 ring-1 ring-border transition-colors hover:bg-muted",
+              type === t.key && "bg-accent ring-2 ring-primary hover:bg-accent",
             )}
           >
-            <t.icon className="size-6 shrink-0" />
+            <t.icon className="size-5 shrink-0 text-primary" />
             <div className="min-w-0">
-              <div className="font-semibold leading-tight">{t.label}</div>
-              <div className={cn("truncate text-[11px] text-muted-foreground", type === t.key && "text-blue-200")}>{t.hint}</div>
+              <div className="text-sm leading-tight font-semibold sm:text-base">{t.label}</div>
+              <div className={"text-xs text-pretty text-muted-foreground max-sm:hidden"}>{t.hint}</div>
             </div>
           </button>
         ))}
@@ -222,7 +223,7 @@ export function CaisseForm({
                     setCommitmentId(c.id);
                     setAmount(c.remaining);
                   }}
-                  className={cn("flex items-center justify-between rounded-xl bg-card px-4 py-3 text-left ring-1 ring-border", commitmentId === c.id && "ring-3 ring-primary")}
+                  className={cn("flex items-center justify-between rounded-xl bg-card px-4 py-3 text-left ring-1 ring-border", commitmentId === c.id && "bg-accent ring-2 ring-primary")}
                 >
                   <div>
                     <div className="font-semibold">{c.person_name}</div>
@@ -250,8 +251,8 @@ export function CaisseForm({
 
       <div className="grid gap-3 sm:grid-cols-2">
         <div className="space-y-1.5">
-          <Label htmlFor="wallet">Portefeuille personnel</Label>
-          <select id="wallet" value={walletId} onChange={(e) => setWalletId(e.target.value)} className="h-12 w-full rounded-lg border bg-card px-3 text-base">
+          <Label htmlFor="wallet">Caisse ou compte</Label>
+          <select id="wallet" value={walletId} onChange={(e) => setWalletId(e.target.value)} className="field h-12">
             {wallets.map((w) => (
               <option key={w.id} value={w.id}>
                 {w.name} — {formatAmount(w.balance)}
@@ -267,7 +268,7 @@ export function CaisseForm({
               id="person"
               value={personId}
               onChange={(e) => setPersonId(e.target.value)}
-              className="h-12 w-full rounded-lg border bg-card px-3 text-base"
+              className="field h-12"
             >
               <option value="">— Nouvelle personne / aucune —</option>
               {persons.map((p) => (
@@ -355,16 +356,42 @@ export function CaisseForm({
         />
       </div>
 
+      </div>
+
+      <aside className="panel space-y-4 p-4 sm:p-5 lg:sticky lg:top-6">
+        <div>
+          <h2 className="text-[15px] font-semibold">Récapitulatif</h2>
+          <p className="text-[13px] text-muted-foreground">{meta.label}{who ? ` · ${who}` : ""}</p>
+        </div>
+        <dl className="space-y-2 text-[15px]">
+          {wallet && (
+            <div className="flex items-baseline justify-between gap-3">
+              <dt className="text-muted-foreground">Solde actuel</dt>
+              <dd className="amount font-semibold">{formatAmount(wallet.balance)}</dd>
+            </div>
+          )}
+          <div className="flex items-baseline justify-between gap-3">
+            <dt className="text-muted-foreground">{inflow ? "Entrée" : "Sortie"}</dt>
+            <dd className={cn("amount font-semibold", signedAmount > 0 && (inflow ? "text-success" : "text-danger"))}>{signedAmount > 0 ? (inflow ? "+" : "−") : ""}{formatAmount(signedAmount)}</dd>
+          </div>
+          {wallet && (
+            <div className="flex items-baseline justify-between gap-3 border-t pt-3">
+              <dt className="font-semibold">Solde après</dt>
+              <dd className="amount text-2xl font-bold">{formatAmount(wallet.balance + (inflow ? signedAmount : -signedAmount))}</dd>
+            </div>
+          )}
+        </dl>
       <Button
-        className="h-16 w-full text-lg font-bold"
+        className="h-14 w-full text-base font-bold"
         onClick={() => {
           const err = validate();
           if (err) return toast.error(err);
           setConfirming(true);
         }}
       >
-        Valider · {meta.label}
+        Vérifier et valider
       </Button>
+      </aside>
 
       {confirming && (
         <ConfirmOperation

@@ -15,9 +15,8 @@ Better Auth · Dexie (IndexedDB) · Cloudflare R2 (facultatif).
 ```bash
 pnpm install
 cp .env.example .env.local      # puis remplacez BETTER_AUTH_SECRET
-pnpm run db:local                # PostgreSQL embarqué (PGlite) sur 127.0.0.1:5433 — laissez tourner
-pnpm run db:migrate              # tables Better Auth + schéma métier (001 → 004)
-pnpm run dev                     # http://localhost:3200
+pnpm run dev                     # base PGlite (127.0.0.1:5433, schéma inclus) + http://localhost:3200
+pnpm run db:seed-local           # facultatif : comptes et données de test, serveur lancé
 ```
 
 `/login` → « Créer un compte » : chaque nouveau compte crée **son** entreprise (il en est propriétaire), avec un

@@ -147,6 +147,7 @@ export type OperationListItem = {
   cash_amount: number | null;
   occurred_at: Date;
   service_name: string | null;
+  service_color: string | null;
   wallet_name: string | null;
   counter_wallet_name: string | null;
   person_name: string | null;
@@ -192,7 +193,8 @@ export async function searchOperations(db: Db, orgId: string, f: OperationFilter
     const i = params.length;
     where.push(
       `(lower(t.reference) LIKE $${i} OR lower(COALESCE(r.reference, t.external_ref,'')) LIKE $${i} OR lower(COALESCE(t.customer_name,'')) LIKE $${i}
-        OR lower(COALESCE(t.customer_phone,'')) LIKE $${i} OR lower(COALESCE(p.name,'')) LIKE $${i} OR lower(COALESCE(t.motive,'')) LIKE $${i})`,
+        OR lower(COALESCE(t.customer_phone,'')) LIKE $${i} OR lower(COALESCE(p.name,'')) LIKE $${i} OR lower(COALESCE(t.motive,'')) LIKE $${i}
+        OR lower(COALESCE(s.name,'')) LIKE $${i})`,
     );
   }
   if (f.posId) add("t.pos_id = ?", f.posId);
@@ -221,7 +223,7 @@ export async function searchOperations(db: Db, orgId: string, f: OperationFilter
      WHERE ${where.join(" AND ")}`;
   const { rows } = await db.query<OperationListItem>(
     `SELECT t.id, t.reference, t.external_ref, t.type, tt.label AS type_label, t.scope, t.status, t.amount, t.fee,
-            t.commission, t.cash_amount, t.occurred_at, s.name AS service_name, w.name AS wallet_name,
+            t.commission, t.cash_amount, t.occurred_at, s.name AS service_name, s.color AS service_color, w.name AS wallet_name,
             cw.name AS counter_wallet_name, p.name AS person_name, t.customer_name, t.customer_phone, t.motive,
             t.category, t.direction, t.pos_id, ps.name AS pos_name, t.origin,
             COALESCE(r.reference, t.external_ref) AS current_ref, oc.confirmed_at

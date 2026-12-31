@@ -75,14 +75,14 @@ export function ConfirmOperation({
         </div>
 
         <div className="flex-1 space-y-4 overflow-y-auto p-5">
-          <dl className="divide-y rounded-2xl bg-card ring-1 ring-border">
+          <dl className="panel divide-y">
             {lines.map((l) => (
               <div key={l.label} className="flex items-baseline justify-between gap-4 px-4 py-2.5">
                 <dt className="text-sm text-muted-foreground">{l.label}</dt>
                 <dd
                   className={cn(
                     "amount text-right font-semibold",
-                    l.tone === "strong" && "text-2xl font-bold text-navy",
+                    l.tone === "strong" && "text-2xl font-bold text-foreground",
                     l.tone === "positive" && "text-success",
                     l.tone === "negative" && "text-danger",
                     l.tone === "muted" && "font-normal text-muted-foreground",
@@ -126,7 +126,7 @@ export function ConfirmOperation({
               </div>
             </button>
           ) : (
-            <div className="space-y-3 rounded-2xl bg-card p-4 ring-1 ring-border">
+            <div className="panel space-y-3 p-4">
               <div className="flex items-center justify-between">
                 <div className="font-semibold">Signature manuscrite</div>
                 <button

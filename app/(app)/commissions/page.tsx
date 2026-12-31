@@ -9,7 +9,7 @@ import { formatAmount } from "@/lib/domain/money";
 import { formatDateTime } from "@/lib/format";
 import { PeriodFilter } from "@/components/period-filter";
 import { PosScope } from "@/components/pos-scope";
-import { PageHelp } from "@/components/help/page-help";
+import { EmptyState, PageHeader, Panel } from "@/components/shell/page";
 
 export const metadata = { title: "Commissions" };
 
@@ -39,71 +39,60 @@ export default async function CommissionsPage({ searchParams }: PageProps<"/comm
   const canRecord = can(ctx.role, "op.create");
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-col gap-3 md:flex-row md:items-end md:justify-between">
-        <div>
-          <h1 className="flex items-center gap-2 text-2xl font-bold tracking-tight">
-            Commissions <PageHelp slug="commissions" />
-          </h1>
-          <p className="text-sm text-muted-foreground">Revenu = frais clients + commissions opérateurs · {period.label}</p>
-        </div>
-        <div className="flex flex-wrap items-start gap-2">
-          <PosScope current={posId} poses={ctx.poses} allowAll={allowAll} />
-          <PeriodFilter current={period.key} from={period.fromStr} to={period.toStr} />
-        </div>
-      </div>
+    <div className="space-y-5">
+      <PageHeader title="Commissions" help="commissions" description={`Revenu = frais clients + commissions opérateurs · ${period.label}`}>
+        <PosScope current={posId} poses={ctx.poses} allowAll={allowAll} />
+        <PeriodFilter current={period.key} from={period.fromStr} to={period.toStr} />
+      </PageHeader>
 
-      <section className="space-y-2">
-        <h2 className="text-sm font-semibold text-muted-foreground uppercase">À percevoir des opérateurs (cumul)</h2>
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+      <Panel flush title="À percevoir des opérateurs" description="Cumul de toutes les périodes">
+        <ul className="grid gap-px bg-border [grid-template-columns:repeat(auto-fit,minmax(min(100%,15rem),1fr))]">
           {pending.map((p) => (
-            <div key={p.service_id} className="space-y-2 rounded-2xl bg-card p-4 ring-1 ring-border">
-              <div className="text-sm font-medium">{p.service_name}</div>
-              <div className={`amount text-xl font-bold ${p.pending > 0 ? "text-warning" : ""}`}>{formatAmount(Math.max(0, p.pending))}</div>
-              <div className="text-xs text-muted-foreground">
-                Dû {formatAmount(p.due)} · reçu {formatAmount(p.paid)}
-              </div>
+            <li key={p.service_id} className="flex flex-col bg-card px-4 py-4 sm:px-5">
+              <span className="text-sm font-medium">{p.service_name}</span>
+              <span className={`amount mt-1 text-xl font-bold ${p.pending > 0 ? "text-warning" : ""}`}>{formatAmount(Math.max(0, p.pending))}</span>
+              <span className="text-xs text-muted-foreground">Dû {formatAmount(p.due)} · reçu {formatAmount(p.paid)}</span>
               {canRecord && p.pending > 0 && (
-                <Link href={`/pdv?op=commission_payout&service=${p.service_id}`} className="inline-block text-sm font-semibold text-primary">
-                  Enregistrer un versement reçu →
+                <Link href={`/pdv?op=commission_payout&service=${p.service_id}`} className="mt-3 inline-flex min-h-9 items-center self-start rounded-lg bg-accent px-3 text-sm font-semibold text-accent-foreground hover:bg-secondary">
+                  Versement reçu
                 </Link>
               )}
-            </div>
+            </li>
           ))}
-        </div>
-      </section>
+          {pending.length === 0 && <li className="bg-card"><EmptyState title="Aucune commission à percevoir" /></li>}
+        </ul>
+      </Panel>
 
-      <section className="space-y-2">
-        <h2 className="text-sm font-semibold text-muted-foreground uppercase">Revenu par opérateur · {period.label}</h2>
-        <div className="overflow-x-auto rounded-2xl bg-card ring-1 ring-border">
-          <table className="w-full text-sm">
-            <thead className="text-left text-xs text-muted-foreground">
-              <tr className="border-b">
-                <th className="px-4 py-2.5">Opérateur</th>
-                <th className="px-4 py-2.5 text-right">Opérations</th>
-                <th className="px-4 py-2.5 text-right">Frais clients</th>
-                <th className="px-4 py-2.5 text-right">Commissions créditées</th>
-                <th className="px-4 py-2.5 text-right">Commissions à percevoir</th>
-                <th className="px-4 py-2.5 text-right">Revenu</th>
+      <Panel flush title="Revenu par opérateur" description={period.label}>
+        <div>
+          <table className="data-table">
+            <thead>
+              <tr>
+                <th>Opérateur</th>
+                <th>Opérations</th>
+                <th>Frais clients</th>
+                <th>Commissions créditées</th>
+                <th>Commissions à percevoir</th>
+                <th>Revenu</th>
               </tr>
             </thead>
-            <tbody className="divide-y">
+            <tbody>
               {[...byService.entries()].map(([k, v]) => (
                 <tr key={k}>
-                  <td className="px-4 py-2.5">
-                    <span className="mr-2 inline-block size-2.5 rounded-full" style={{ background: v.color ?? "#94a3b8" }} />
-                    {v.name}
+                  <td>
+                    <span><span className="mr-2 inline-block size-2.5 rounded-full" style={{ background: v.color ?? "#94a3b8" }} />
+                    {v.name}</span>
                   </td>
-                  <td className="amount px-4 py-2.5 text-right">{v.count}</td>
-                  <td className="amount px-4 py-2.5 text-right">{formatAmount(v.fees)}</td>
-                  <td className="amount px-4 py-2.5 text-right">{formatAmount(v.credited)}</td>
-                  <td className="amount px-4 py-2.5 text-right">{formatAmount(v.due)}</td>
-                  <td className="amount px-4 py-2.5 text-right font-bold">{formatAmount(v.fees + v.credited + v.due)}</td>
+                  <td className="amount" data-label="Opérations">{v.count}</td>
+                  <td className="amount" data-label="Frais clients">{formatAmount(v.fees)}</td>
+                  <td className="amount" data-label="Commissions créditées">{formatAmount(v.credited)}</td>
+                  <td className="amount" data-label="Commissions à percevoir">{formatAmount(v.due)}</td>
+                  <td className="amount font-bold" data-label="Revenu">{formatAmount(v.fees + v.credited + v.due)}</td>
                 </tr>
               ))}
               {byService.size === 0 && (
                 <tr>
-                  <td colSpan={6} className="px-4 py-6 text-center text-muted-foreground">
+                  <td colSpan={6} className="!py-8 !text-center text-muted-foreground">
                     Aucune opération sur la période.
                   </td>
                 </tr>
@@ -111,25 +100,24 @@ export default async function CommissionsPage({ searchParams }: PageProps<"/comm
             </tbody>
             {byService.size > 0 && (
               <tfoot>
-                <tr className="border-t font-bold">
-                  <td className="px-4 py-2.5" colSpan={5}>
+                <tr>
+                  <td colSpan={5} className="max-lg:!hidden">
                     Total
                   </td>
-                  <td className="amount px-4 py-2.5 text-right">{formatAmount(total)}</td>
+                  <td className="amount" data-label="Total">{formatAmount(total)}</td>
                 </tr>
               </tfoot>
             )}
           </table>
         </div>
-      </section>
+      </Panel>
 
-      <section className="space-y-2">
-        <h2 className="text-sm font-semibold text-muted-foreground uppercase">Versements reçus</h2>
-        <ul className="divide-y rounded-2xl bg-card ring-1 ring-border">
-          {payouts.length === 0 && <li className="p-4 text-sm text-muted-foreground">Aucun versement enregistré.</li>}
+      <Panel flush title="Versements reçus">
+        <ul className="divide-y">
+          {payouts.length === 0 && <li><EmptyState title="Aucun versement enregistré">Enregistrez ici les commissions reversées par vos opérateurs.</EmptyState></li>}
           {payouts.map((p) => (
             <li key={p.id}>
-              <Link href={`/operations/${p.id}`} className="flex justify-between gap-3 px-4 py-2.5 text-sm hover:bg-muted/50">
+              <Link href={`/operations/${p.id}`} className="flex justify-between gap-3 px-4 py-3 text-sm hover:bg-muted/50 sm:px-5">
                 <span>
                   <strong>{p.service_name}</strong> · {p.reference}
                   {p.pos_name ? ` · ${p.pos_name}` : ""}
@@ -142,7 +130,7 @@ export default async function CommissionsPage({ searchParams }: PageProps<"/comm
             </li>
           ))}
         </ul>
-      </section>
+      </Panel>
     </div>
   );
 }

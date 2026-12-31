@@ -186,7 +186,7 @@ export function TemplateEditor({
                 <Input value={name} onChange={(e) => setName(e.target.value)} className="h-11" />
               </Field>
               <Field label="Format">
-                <select value={format} onChange={(e) => setFormat(e.target.value as ReceiptFormat)} className="h-11 w-full rounded-lg border bg-card px-3">
+                <select value={format} onChange={(e) => setFormat(e.target.value as ReceiptFormat)} className="field">
                   {Object.entries(FORMAT_LABELS).map(([k, v]) => (
                     <option key={k} value={k}>
                       {v}
@@ -296,7 +296,7 @@ export function TemplateEditor({
 
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
-    <section className="rounded-2xl bg-card p-4 ring-1 ring-border">
+    <section className="panel p-4">
       <h2 className="mb-3 font-semibold">{title}</h2>
       {children}
     </section>

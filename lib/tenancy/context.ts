@@ -2,7 +2,7 @@ import "server-only";
 // Contexte de chaque requête : utilisateur, organisation active, rôle, PDV actif.
 // TOUTE donnée métier est lue / écrite avec ctx.orgId (et ctx.posId pour les opérations PDV).
 import { cookies } from "next/headers";
-import { redirect } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { cache } from "react";
 import { getUser, type CurrentUser } from "../auth";
 import { db, withTx } from "../db";
@@ -154,7 +154,8 @@ export const getContext = cache(async (): Promise<Ctx | null> => {
 export async function requireContext(permission?: Permission): Promise<Ctx> {
   const ctx = await getContext();
   if (!ctx) redirect((await getUser()) ? "/acces-suspendu" : "/login");
-  if (permission && !can(ctx.role, permission)) throw new ForbiddenError();
+  // Page non autorisée : même réponse que si elle n'existait pas (app/(app)/not-found.tsx).
+  if (permission && !can(ctx.role, permission)) notFound();
   return ctx;
 }
 

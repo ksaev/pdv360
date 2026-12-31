@@ -72,9 +72,9 @@ export function AdminClient({ articles, tickets }: { articles: AdminArticle[]; t
 
       {tab === "tickets" && (
         <ul className="space-y-3">
-          {tickets.length === 0 && <li className="rounded-2xl bg-card p-6 text-sm text-muted-foreground ring-1 ring-border">Aucune demande.</li>}
+          {tickets.length === 0 && <li className="panel p-6 text-sm text-muted-foreground">Aucune demande.</li>}
           {tickets.map((t) => (
-            <li key={t.id} className="space-y-2 rounded-2xl bg-card p-4 ring-1 ring-border">
+            <li key={t.id} className="panel space-y-2 p-4">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div>
                   <div className="font-semibold">{t.subject}</div>
@@ -134,7 +134,7 @@ export function AdminClient({ articles, tickets }: { articles: AdminArticle[]; t
       {tab === "articles" && (
         <div className="space-y-3">
           {draft ? (
-            <div className="grid gap-3 rounded-2xl bg-card p-4 ring-1 ring-border sm:grid-cols-2">
+            <div className="panel grid gap-3 p-4 sm:grid-cols-2">
               {(
                 [
                   ["title", "Titre"],
@@ -193,7 +193,7 @@ export function AdminClient({ articles, tickets }: { articles: AdminArticle[]; t
           ) : (
             <Button onClick={() => setDraft(blank)}>Nouvel article</Button>
           )}
-          <ul className="divide-y rounded-2xl bg-card ring-1 ring-border">
+          <ul className="panel divide-y">
             {articles.map((a) => (
               <li key={a.id}>
                 <button type="button" onClick={() => setDraft({ ...a })} className="flex w-full items-center justify-between gap-3 px-4 py-2.5 text-left text-sm hover:bg-muted/50">

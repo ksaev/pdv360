@@ -70,18 +70,18 @@ export function SecurityClient() {
   }
 
   return (
-    <div className="space-y-6">
-      <section className="space-y-2">
-        <div className="flex items-center justify-between">
-          <h2 className="text-sm font-semibold text-muted-foreground uppercase">Sessions ouvertes</h2>
+    <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_22rem] xl:grid-cols-[minmax(0,1fr)_25rem]">
+      <section className="panel overflow-hidden">
+        <div className="flex items-center justify-between gap-3 border-b px-4 py-3 sm:px-5">
+          <h2 className="text-[15px] font-semibold">Sessions ouvertes</h2>
           <Button variant="outline" size="sm" disabled={busy || (sessions?.length ?? 0) < 2} onClick={revokeOthers}>
             Déconnecter les autres
           </Button>
         </div>
         {!sessions ? (
-          <div className="h-24 animate-pulse rounded-2xl bg-muted" />
+          <div className="skeleton m-4 h-16" />
         ) : (
-          <ul className="divide-y rounded-2xl bg-card ring-1 ring-border">
+          <ul className="divide-y">
             {sessions.map((s) => {
               const d = device(s.userAgent);
               const Icon = d.mobile ? Smartphone : Laptop;
@@ -109,8 +109,8 @@ export function SecurityClient() {
         )}
       </section>
 
-      <form onSubmit={changePassword} className="space-y-3 rounded-2xl bg-card p-4 ring-1 ring-border">
-        <h2 className="font-semibold">Changer de mot de passe</h2>
+      <form onSubmit={changePassword} className="panel space-y-3 p-4 sm:p-5">
+        <h2 className="text-[15px] font-semibold">Changer de mot de passe</h2>
         {(
           [
             ["current", "Mot de passe actuel", "current-password"],

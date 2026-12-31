@@ -107,11 +107,11 @@ export default function DiscoverPage() {
               Dépôts, retraits, puces, caisse et commissions sur un seul écran. PDV 360 vous dit ce que vous avez gagné, ce qu&apos;il reste en caisse et
               quand recharger vos puces.
             </p>
-            <div className="flex flex-col gap-3 sm:flex-row">
-              <Link href="/login?mode=signup" className="inline-flex h-12 items-center justify-center gap-2 rounded-xl bg-gold px-6 font-bold text-navy shadow-lg shadow-black/20 hover:bg-gold/90">
+            <div className="flex flex-col gap-3 sm:flex-row lg:max-xl:flex-col lg:max-xl:max-w-xs">
+              <Link href="/login?mode=signup" className="inline-flex h-12 items-center whitespace-nowrap justify-center gap-2 rounded-xl bg-gold px-5 font-bold text-navy shadow-lg shadow-black/20 hover:bg-gold/90">
                 Créer mon compte gratuit <ArrowRight className="size-4" />
               </Link>
-              <a href={contact} className="inline-flex h-12 items-center justify-center rounded-xl px-6 font-semibold text-white ring-1 ring-white/25 hover:bg-white/10">
+              <a href={contact} className="inline-flex h-12 items-center whitespace-nowrap justify-center rounded-xl px-5 font-semibold text-white ring-1 ring-white/25 hover:bg-white/10">
                 Demander une démonstration
               </a>
             </div>

@@ -3,6 +3,7 @@ import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { Copy, Share2, UserPlus } from "lucide-react";
+import { Panel } from "@/components/shell/page";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -28,7 +29,7 @@ export function TeamManager({ me, myRole, poses, members, invitations }: { me: s
   const [posId, setPosId] = useState(poses[0]?.id ?? "");
   const [link, setLink] = useState<string | null>(null);
   const assignable = (["manager", "agent", "viewer"] as Role[]).filter((r) => canAssignRole(myRole, r));
-  const sel = "h-11 w-full rounded-lg border bg-card px-3 text-sm";
+  const sel = "field";
 
   function run(fn: () => Promise<{ ok: boolean; error?: string }>, msg: string) {
     start(async () => {
@@ -40,14 +41,14 @@ export function TeamManager({ me, myRole, poses, members, invitations }: { me: s
   }
 
   return (
-    <div className="space-y-6">
-      <section className="space-y-2">
-        <h2 className="text-sm font-semibold text-muted-foreground uppercase">Membres</h2>
-        <ul className="divide-y rounded-2xl bg-card ring-1 ring-border">
+    <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_22rem] xl:grid-cols-[minmax(0,1fr)_25rem]">
+      <div className="min-w-0 space-y-5">
+      <Panel flush title="Membres" description={`${members.filter((m) => m.active).length} compte(s) actif(s)`}>
+        <ul className="divide-y">
           {members.map((m) => {
             const editable = m.user_id !== me && canAssignRole(myRole, m.role);
             return (
-              <li key={m.user_id} className={`flex flex-wrap items-center gap-3 p-4 ${m.active ? "" : "opacity-60"}`}>
+              <li key={m.user_id} className={`flex flex-wrap items-center gap-3 px-4 py-3.5 sm:px-5 ${m.active ? "" : "opacity-60"}`}>
                 <div className="min-w-0 flex-1">
                   <div className="font-semibold">
                     {m.name} {m.user_id === me && <span className="text-xs text-muted-foreground">(vous)</span>}
@@ -64,7 +65,7 @@ export function TeamManager({ me, myRole, poses, members, invitations }: { me: s
                       value={m.role}
                       disabled={pending}
                       onChange={(e) => run(() => updateMemberAction(m.user_id, { role: e.target.value as Role, posId: m.pos_id ?? poses[0]?.id }), "Rôle modifié")}
-                      className="h-9 rounded-lg border bg-card px-2 text-sm"
+                      className="field h-10 w-auto text-sm"
                     >
                       {assignable.map((r) => (
                         <option key={r} value={r}>
@@ -78,7 +79,7 @@ export function TeamManager({ me, myRole, poses, members, invitations }: { me: s
                         value={m.pos_id ?? ""}
                         disabled={pending}
                         onChange={(e) => run(() => updateMemberAction(m.user_id, { posId: e.target.value || null }), "Affectation modifiée")}
-                        className="h-9 rounded-lg border bg-card px-2 text-sm"
+                        className="field h-10 w-auto text-sm"
                       >
                         {m.role === "viewer" && <option value="">Tous les PDV</option>}
                         {poses.map((p) => (
@@ -110,14 +111,33 @@ export function TeamManager({ me, myRole, poses, members, invitations }: { me: s
             );
           })}
         </ul>
-      </section>
+      </Panel>
 
-      <section className="space-y-3 rounded-2xl bg-card p-4 ring-1 ring-border">
-        <h2 className="flex items-center gap-2 font-semibold">
+      {invitations.length > 0 && (
+        <Panel flush title="Invitations en attente">
+          <ul className="divide-y">
+            {invitations.map((i) => (
+              <li key={i.id} className="flex flex-wrap items-center justify-between gap-2 px-4 py-3 text-sm sm:px-5">
+                <span>
+                  <strong>{i.email}</strong> · {ROLE_LABELS[i.role]}
+                  {i.pos_name ? ` · ${i.pos_name}` : ""} <span className="text-xs text-muted-foreground">· expire le {fmt(i.expires_at)}</span>
+                </span>
+                <Button variant="outline" size="sm" disabled={pending} onClick={() => run(() => revokeInvitationAction(i.id), "Invitation révoquée")}>
+                  Révoquer
+                </Button>
+              </li>
+            ))}
+          </ul>
+        </Panel>
+      )}
+      </div>
+
+      <section className="panel space-y-3 p-4 sm:p-5">
+        <h2 className="flex items-center gap-2 text-[15px] font-semibold">
           <UserPlus className="size-5" /> Inviter une personne
         </h2>
-        <div className="grid gap-3 sm:grid-cols-3">
-          <div className="space-y-1 sm:col-span-3">
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-1">
+          <div className="space-y-1 sm:col-span-2 lg:col-span-1">
             <Label htmlFor="inv-email">E-mail de la personne</Label>
             <Input id="inv-email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} className="h-11" placeholder="agent@exemple.com" />
           </div>
@@ -182,25 +202,6 @@ export function TeamManager({ me, myRole, poses, members, invitations }: { me: s
           </div>
         )}
       </section>
-
-      {invitations.length > 0 && (
-        <section className="space-y-2">
-          <h2 className="text-sm font-semibold text-muted-foreground uppercase">Invitations en attente</h2>
-          <ul className="divide-y rounded-2xl bg-card ring-1 ring-border">
-            {invitations.map((i) => (
-              <li key={i.id} className="flex flex-wrap items-center justify-between gap-2 p-3 text-sm">
-                <span>
-                  <strong>{i.email}</strong> · {ROLE_LABELS[i.role]}
-                  {i.pos_name ? ` · ${i.pos_name}` : ""} <span className="text-xs text-muted-foreground">· expire le {fmt(i.expires_at)}</span>
-                </span>
-                <Button variant="outline" size="sm" disabled={pending} onClick={() => run(() => revokeInvitationAction(i.id), "Invitation révoquée")}>
-                  Révoquer
-                </Button>
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
     </div>
   );
 }

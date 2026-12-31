@@ -1,8 +1,8 @@
 import Link from "next/link";
-import { Star } from "lucide-react";
+import { ReceiptText, Star } from "lucide-react";
 import { requireContext } from "@/lib/tenancy/context";
 import { can } from "@/lib/tenancy/permissions";
-import { PageHelp } from "@/components/help/page-help";
+import { EmptyState, PageHeader, Panel } from "@/components/shell/page";
 import { db } from "@/lib/db";
 import { FORMAT_LABELS, RECEIPT_KIND_LABELS, type ReceiptFormat, type ReceiptKind } from "@/lib/receipts/types";
 import { formatDateTime } from "@/lib/format";
@@ -30,18 +30,30 @@ export default async function RecusPage() {
     ),
   ]);
   return (
-    <div className="space-y-6">
-      <div>
-        <h1 className="flex items-center gap-2 text-2xl font-bold tracking-tight">Reçus <PageHelp slug="recus-et-qr" /></h1>
-        <p className="text-sm text-muted-foreground">
-          Chaque reçu définitif porte un QR code de vérification publique. Modifier un modèle n&apos;altère jamais les reçus déjà émis (chaque reçu conserve son instantané original).
-        </p>
-      </div>
-      {manage && <div className="grid gap-4 md:grid-cols-2">
+    <div className="space-y-5">
+      <PageHeader title="Reçus" help="recus-et-qr" description="Chaque reçu définitif porte un QR code de vérification. Modifier un modèle ne change jamais les reçus déjà émis." />
+      <Panel flush title="Derniers reçus émis">
+        <ul className="divide-y">
+          {issued.rows.length === 0 && <li><EmptyState icon={ReceiptText} title="Aucun reçu émis">Le reçu est créé après chaque opération.</EmptyState></li>}
+          {issued.rows.map((r) => (
+            <li key={r.id}>
+              <Link href={`/recu/${r.id}`} className="flex justify-between gap-3 px-4 py-3 text-sm hover:bg-muted/50 sm:px-5">
+                <span>
+                  <strong>{r.number}</strong> · {r.type_label} · {r.reference}
+                </span>
+                <span className="text-muted-foreground">{formatDateTime(r.issued_at)}</span>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </Panel>
+      {manage && <section className="space-y-3">
+        <h2 className="text-lg font-bold">Modèles de reçus</h2>
+        <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
         {KINDS.map((k) => {
           const list = tpls.rows.filter((t) => t.receipt_kind === k);
           return (
-            <section key={k} className="rounded-2xl bg-card p-4 ring-1 ring-border">
+            <section key={k} className="panel p-4">
               <div className="mb-2 flex items-center justify-between">
                 <h2 className="font-semibold">{RECEIPT_KIND_LABELS[k]}</h2>
                 <NewTemplateButton kind={k} />
@@ -49,13 +61,13 @@ export default async function RecusPage() {
               <ul className="space-y-1.5">
                 {list.map((t) => (
                   <li key={t.id}>
-                    <Link href={`/recus/modeles/${t.id}`} className="flex items-center justify-between rounded-xl px-3 py-2 ring-1 ring-border hover:bg-muted/60">
-                      <span className="flex items-center gap-2">
-                        {t.is_default && <Star className="size-4 fill-gold text-gold" aria-label="Par défaut" />}
-                        <span className="font-medium">{t.name}</span>
+                    <Link href={`/recus/modeles/${t.id}`} className="flex items-center justify-between gap-3 rounded-xl px-3 py-2 ring-1 ring-border hover:bg-muted/60">
+                      <span className="flex min-w-0 items-center gap-2">
+                        {t.is_default && <Star className="size-4 shrink-0 fill-gold text-gold" aria-label="Par défaut" />}
+                        <span className="truncate font-medium">{t.name}</span>
                       </span>
-                      <span className="text-xs text-muted-foreground">
-                        {FORMAT_LABELS[t.format as ReceiptFormat]} · v{t.version}
+                      <span className="shrink-0 text-xs text-muted-foreground">
+                        {FORMAT_LABELS[t.format as ReceiptFormat].replace("Thermique ", "")} · v{t.version}
                       </span>
                     </Link>
                   </li>
@@ -65,23 +77,8 @@ export default async function RecusPage() {
             </section>
           );
         })}
-      </div>}
-      <section className="space-y-2">
-        <h2 className="text-sm font-semibold text-muted-foreground uppercase">Derniers reçus émis</h2>
-        <ul className="divide-y rounded-2xl bg-card ring-1 ring-border">
-          {issued.rows.length === 0 && <li className="p-4 text-sm text-muted-foreground">Aucun reçu émis.</li>}
-          {issued.rows.map((r) => (
-            <li key={r.id}>
-              <Link href={`/recu/${r.id}`} className="flex justify-between gap-3 px-4 py-2.5 text-sm hover:bg-muted/50">
-                <span>
-                  <strong>{r.number}</strong> · {r.type_label} · {r.reference}
-                </span>
-                <span className="text-muted-foreground">{formatDateTime(r.issued_at)}</span>
-              </Link>
-            </li>
-          ))}
-        </ul>
-      </section>
+        </div>
+      </section>}
     </div>
   );
 }

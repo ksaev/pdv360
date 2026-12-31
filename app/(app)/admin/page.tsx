@@ -1,3 +1,4 @@
+import { PageHeader } from "@/components/shell/page";
 import { notFound } from "next/navigation";
 import { requireContext } from "@/lib/tenancy/context";
 import { db } from "@/lib/db";
@@ -22,12 +23,7 @@ export default async function AdminPage() {
   ]);
   return (
     <div className="space-y-5">
-      <div>
-        <h1 className="text-2xl font-bold tracking-tight">Administration KSTA GROUP</h1>
-        <p className="text-sm text-muted-foreground">
-          Contenus du centre d&apos;aide (seule source utilisée par l&apos;assistant) et demandes d&apos;assistance de toutes les entreprises clientes.
-        </p>
-      </div>
+      <PageHeader title="Administration KSTA GROUP" description="Contenus du centre d'aide (seule source de l'assistant) et demandes d'assistance des entreprises clientes." />
       <AdminClient
         articles={articles.rows.map((a) => ({ ...a, updated_at: String(a.updated_at) })) as unknown as AdminArticle[]}
         tickets={tickets.rows.map((t) => ({ ...t, created_at: String(t.created_at), updated_at: String(t.updated_at) })) as unknown as AdminTicket[]}

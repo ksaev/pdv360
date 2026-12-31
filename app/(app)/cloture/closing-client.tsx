@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { CheckCircle2, EyeOff, Minus, Plus, Printer, Share2, TriangleAlert, RotateCcw, Banknote, Coins } from "lucide-react";
+import { EmptyState, Panel } from "@/components/shell/page";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
@@ -73,7 +74,7 @@ export function ClosingClient(props: {
 
   if (props.wallets.length === 0) {
     return (
-      <div className="rounded-2xl bg-card p-8 text-center ring-1 ring-border">
+      <div className="panel p-8 text-center">
         <p className="font-semibold">Aucune caisse espèces sur ce point de vente.</p>
         <p className="mt-1 text-sm text-muted-foreground">Créez-en une dans « Caisses & puces ».</p>
       </div>
@@ -81,11 +82,11 @@ export function ClosingClient(props: {
   }
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-5">
       {result ? (
         <ResultCard result={result} {...props} onReset={reset} />
       ) : (
-        <div className="grid gap-6 lg:grid-cols-[1fr_340px]">
+        <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_22rem] xl:grid-cols-[minmax(0,1fr)_25rem]">
           <section className="space-y-4">
             {/* Total toujours visible sur mobile */}
             <div className="sticky top-[4.5rem] z-10 flex md:top-3 items-center justify-between gap-3 rounded-2xl bg-navy px-4 py-3 text-white shadow-lg lg:hidden">
@@ -114,8 +115,8 @@ export function ClosingClient(props: {
               </div>
             )}
             {(["billet", "pièce"] as const).map((kind) => (
-              <div key={kind} className="rounded-2xl bg-card p-4 ring-1 ring-border sm:p-5">
-                <h2 className="mb-3 flex items-center gap-2 text-sm font-semibold tracking-wide text-muted-foreground uppercase">
+              <div key={kind} className="panel p-4 sm:p-5">
+                <h2 className="mb-3 flex items-center gap-2 text-[15px] font-semibold">
                   {kind === "billet" ? <Banknote className="size-4" /> : <Coins className="size-4" />}
                   {kind === "billet" ? "Billets" : "Pièces"}
                 </h2>
@@ -124,7 +125,7 @@ export function ClosingClient(props: {
                     const k = denomKey(d);
                     const q = counts[k] ?? 0;
                     return (
-                      <li key={k} className={cn("flex items-center gap-3 rounded-xl px-3 py-2 ring-1 ring-border", q > 0 && "bg-primary/5 ring-primary/30")}>
+                      <li key={k} className={cn("flex items-center gap-3 rounded-xl px-3 py-2 ring-1 ring-border xl:last:odd:col-span-2", q > 0 && "bg-primary/5 ring-primary/30")}>
                         <span className="w-20 shrink-0 font-heading text-base font-bold tabular-nums">{d.value.toLocaleString("fr-FR")}</span>
                         <div className="flex items-center gap-1">
                           <button type="button" aria-label={`Retirer un ${kind} de ${d.value}`} onClick={() => set(k, q - 1)} className="grid size-9 place-items-center rounded-lg bg-muted text-foreground active:scale-95">
@@ -165,7 +166,7 @@ export function ClosingClient(props: {
                   </div>
                   <div className="flex justify-between">
                     <dt className="text-blue-100">Écart provisoire</dt>
-                    <dd className="amount font-semibold">{liveDiff! > 0 ? "+" : ""}{formatAmount(liveDiff)}</dd>
+                    <dd className="amount font-semibold">{pieces === 0 ? "—" : `${liveDiff! > 0 ? "+" : ""}${formatAmount(liveDiff)}`}</dd>
                   </div>
                 </dl>
               ) : (
@@ -189,39 +190,38 @@ export function ClosingClient(props: {
         </div>
       )}
 
-      <section className="space-y-3">
-        <h2 className="text-sm font-semibold tracking-wide text-muted-foreground uppercase">Clôtures précédentes</h2>
+      <Panel flush title="Clôtures précédentes">
         {props.history.length === 0 ? (
-          <p className="rounded-2xl bg-card p-5 text-sm text-muted-foreground ring-1 ring-border">Aucune clôture pour l&apos;instant.</p>
+          <EmptyState title="Aucune clôture pour l'instant">Votre première clôture apparaîtra ici.</EmptyState>
         ) : (
-          <div className="overflow-x-auto rounded-2xl bg-card ring-1 ring-border">
-            <table className="w-full min-w-[560px] text-sm">
-              <thead className="text-left text-xs text-muted-foreground uppercase">
-                <tr className="border-b border-border">
-                  <th className="px-4 py-2.5 font-semibold">Date</th>
-                  <th className="px-4 py-2.5 font-semibold">Caisse</th>
-                  <th className="px-4 py-2.5 text-right font-semibold">Compté</th>
-                  <th className="px-4 py-2.5 text-right font-semibold">Théorique</th>
-                  <th className="px-4 py-2.5 text-right font-semibold">Écart</th>
-                  <th className="px-4 py-2.5 font-semibold">Par</th>
+          <div>
+            <table className="data-table">
+              <thead>
+                <tr>
+                  <th>Date</th>
+                  <th>Caisse</th>
+                  <th>Compté</th>
+                  <th>Théorique</th>
+                  <th>Écart</th>
+                  <th>Par</th>
                 </tr>
               </thead>
               <tbody>
                 {props.history.map((h) => (
-                  <tr key={h.id} className="border-b border-border last:border-0">
-                    <td className="px-4 py-2.5 whitespace-nowrap">{fmtDateTime(h.closed_at)}</td>
-                    <td className="px-4 py-2.5">{h.wallet_name}</td>
-                    <td className="amount px-4 py-2.5 text-right">{formatAmount(h.counted)}</td>
-                    <td className="amount px-4 py-2.5 text-right">{formatAmount(h.expected)}</td>
-                    <td className="px-4 py-2.5 text-right"><DiffBadge diff={h.difference} /></td>
-                    <td className="px-4 py-2.5 text-muted-foreground">{h.closed_by_name ?? "—"}</td>
+                  <tr key={h.id} >
+                    <td className="whitespace-nowrap">{fmtDateTime(h.closed_at)}</td>
+                    <td data-label="Caisse">{h.wallet_name}</td>
+                    <td className="amount" data-label="Compté">{formatAmount(h.counted)}</td>
+                    <td className="amount" data-label="Théorique">{formatAmount(h.expected)}</td>
+                    <td data-label="Écart"><DiffBadge diff={h.difference} /></td>
+                    <td className="text-muted-foreground" data-label="Par">{h.closed_by_name ?? "—"}</td>
                   </tr>
                 ))}
               </tbody>
             </table>
           </div>
         )}
-      </section>
+      </Panel>
     </div>
   );
 }
@@ -274,11 +274,11 @@ function ResultCard({
         <div className="mt-1 text-sm text-muted-foreground">{result.wallet} · {fmtDateTime(result.at)}</div>
       </div>
       <dl className="grid grid-cols-2 gap-3">
-        <div className="rounded-2xl bg-card p-4 ring-1 ring-border">
+        <div className="panel p-4">
           <dt className="text-[13px] text-muted-foreground">Compté</dt>
           <dd className="amount text-xl font-bold">{formatAmount(result.counted)}</dd>
         </div>
-        <div className="rounded-2xl bg-card p-4 ring-1 ring-border">
+        <div className="panel p-4">
           <dt className="text-[13px] text-muted-foreground">Théorique</dt>
           <dd className="amount text-xl font-bold">{formatAmount(result.expected)}</dd>
         </div>

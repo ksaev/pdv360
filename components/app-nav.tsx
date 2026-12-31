@@ -26,6 +26,10 @@ import {
   MapPin,
   RefreshCw,
   Calculator,
+  Search,
+  Download,
+  ArrowDownToLine,
+  ArrowUpFromLine,
 } from "lucide-react";
 import { authClient } from "@/lib/auth-client";
 import { clearLocalSession, unsyncedCount } from "@/lib/offline/sync";
@@ -33,6 +37,7 @@ import { switchOrg, switchPos } from "@/app/actions/context";
 import { BrandLogo, BrandSymbol } from "@/components/brand/logo";
 import { SyncIndicator, SyncEngine } from "@/components/shell/sync-indicator";
 import { ThemeToggle } from "@/components/theme-toggle";
+import { CommandPalette, openCommandPalette, type Command } from "@/components/shell/command-palette";
 import { InstallButton } from "@/components/pwa/install-button";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { can, ROLE_LABELS, type Permission, type Role } from "@/lib/tenancy/permissions";
@@ -64,18 +69,25 @@ const GROUPS: Group[] = [
     ],
   },
   {
-    title: "Administration",
+    title: "Gestion",
     items: [
-      { href: "/parametres/points-de-vente", label: "Points de vente", icon: Store, perm: "pos.manage" },
-      { href: "/parametres/equipe", label: "Équipe", icon: UserCog, perm: "members.manage" },
-      { href: "/parametres", label: "Opérateurs & réglages", icon: Settings, perm: "settings.manage" },
-      { href: "/parametres/securite", label: "Sécurité & appareils", icon: ShieldCheck },
+      { href: "/parametres", label: "Réglages", icon: Settings },
+      { href: "/aide", label: "Centre d'aide", icon: LifeBuoy, tour: "nav-aide" },
     ],
   },
-  {
-    title: "Assistance",
-    items: [{ href: "/aide", label: "Centre d'aide", icon: LifeBuoy, tour: "nav-aide" }],
-  },
+];
+
+/** Accessibles par la recherche rapide et les onglets de Réglages. */
+const EXTRA: (Item & { group: string; keywords?: string })[] = [
+  { href: "/pdv?op=deposit", label: "Nouveau dépôt détaillé", icon: ArrowDownToLine, perm: "op.create", group: "Action" },
+  { href: "/pdv?op=withdrawal", label: "Nouveau retrait détaillé", icon: ArrowUpFromLine, perm: "op.create", group: "Action" },
+  { href: "/caisses#fonds", label: "Transférer des fonds", icon: ArrowLeftRight, perm: "funds.manage", group: "Action", keywords: "approvisionnement recharger puce ajustement solde ouverture" },
+  { href: "/caisse?op=expense", label: "Enregistrer une dépense", icon: HandCoins, perm: "personal.manage", group: "Action" },
+  { href: "/parametres/points-de-vente", label: "Points de vente", icon: Store, perm: "pos.manage", group: "Réglages" },
+  { href: "/parametres/equipe", label: "Équipe et rôles", icon: UserCog, perm: "members.manage", group: "Réglages", keywords: "agent inviter gérant" },
+  { href: "/parametres/securite", label: "Sécurité et appareils", icon: ShieldCheck, group: "Réglages", keywords: "mot de passe session" },
+  { href: "/installer", label: "Installer l'application", icon: Download, group: "Assistance", keywords: "mobile téléphone pwa" },
+  { href: "/synchronisation", label: "Synchronisation", icon: RefreshCw, group: "Assistance", keywords: "hors connexion attente" },
 ];
 
 const MOBILE: Item[] = [
@@ -102,14 +114,27 @@ export type NavContext = {
 
 function isActive(pathname: string, href: string) {
   if (href === "/") return pathname === "/";
-  if (href === "/parametres") return pathname === "/parametres";
+  if (href.startsWith("/parametres")) return pathname.startsWith("/parametres");
   return pathname === href || pathname.startsWith(href + "/");
 }
 
 function visibleGroups(ctx: NavContext): Group[] {
-  const groups = GROUPS.map((g) => ({ ...g, items: g.items.filter((i) => !i.perm || can(ctx.role, i.perm)) })).filter((g) => g.items.length);
+  const groups = GROUPS.map((g) => ({
+    ...g,
+    items: g.items
+      .filter((i) => !i.perm || can(ctx.role, i.perm))
+      // Sans droit sur les réglages, l'entrée ouvre directement l'onglet Sécurité.
+      .map((i) => (i.href === "/parametres" && !can(ctx.role, "settings.manage") ? { ...i, href: "/parametres/securite" } : i)),
+  })).filter((g) => g.items.length);
   if (ctx.isPlatformAdmin) groups.push({ title: "KSTA GROUP", items: [{ href: "/admin", label: "Administration KSTA", icon: Building2 }] });
   return groups;
+}
+
+function commandsFor(ctx: NavContext): Command[] {
+  return [
+    ...visibleGroups(ctx).flatMap((g) => g.items.map((i) => ({ href: i.href, label: i.label, icon: i.icon, group: g.title }))),
+    ...EXTRA.filter((i) => !i.perm || can(ctx.role, i.perm)),
+  ];
 }
 
 function useLogout() {
@@ -134,7 +159,7 @@ function ContextSwitcher({ ctx, dark = true }: { ctx: NavContext; dark?: boolean
   const router = useRouter();
   const canSwitchPos = !ctx.posLocked && ctx.poses.length > 1;
   return (
-    <div className={cn("space-y-2 rounded-xl p-3 ring-1", dark ? "bg-white/5 ring-white/10" : "bg-muted ring-border")} data-tour="pos-switcher">
+    <div className={cn("space-y-1.5 rounded-xl px-3 py-2.5 ring-1", dark ? "bg-white/5 ring-white/10" : "bg-muted ring-border")} data-tour="pos-switcher">
       <div className="flex items-center gap-2">
         <Building2 className="size-4 shrink-0 opacity-70" />
         {ctx.orgs.length > 1 ? (
@@ -185,20 +210,18 @@ function ContextSwitcher({ ctx, dark = true }: { ctx: NavContext; dark?: boolean
         )}
         {pending && <RefreshCw className="size-3.5 animate-spin" />}
       </div>
-      <div className={cn("text-[11px] font-medium tracking-wide uppercase", dark ? "text-white/55" : "text-muted-foreground")}>
-        {ROLE_LABELS[ctx.role]}
-      </div>
     </div>
   );
 }
 
-function NavLinks({ ctx, onNavigate }: { ctx: NavContext; onNavigate?: () => void }) {
+/** `rail` : sur tablette, seules les icônes sont affichées (libellé en info-bulle). */
+function NavLinks({ ctx, onNavigate, rail = false }: { ctx: NavContext; onNavigate?: () => void; rail?: boolean }) {
   const pathname = usePathname();
   return (
-    <nav className="space-y-5" aria-label="Navigation principale">
+    <nav className="space-y-4" aria-label="Navigation principale">
       {visibleGroups(ctx).map((g) => (
         <div key={g.title}>
-          <div className="px-3 pb-1.5 text-[11px] font-semibold tracking-[0.12em] text-white/45 uppercase">{g.title}</div>
+          <div className={cn("px-3 pb-1 text-xs font-medium text-white/60", rail && "max-lg:sr-only")}>{g.title}</div>
           <div className="space-y-0.5">
             {g.items.map((it) => {
               const active = isActive(pathname, it.href);
@@ -208,15 +231,16 @@ function NavLinks({ ctx, onNavigate }: { ctx: NavContext; onNavigate?: () => voi
                   href={it.href}
                   onClick={onNavigate}
                   data-tour={it.tour}
+                  title={rail ? it.label : undefined}
                   aria-current={active ? "page" : undefined}
                   className={cn(
                     "flex min-h-11 items-center gap-3 rounded-xl px-3 text-[15px] font-medium text-white/80 transition-colors hover:bg-white/8 hover:text-white",
+                    rail && "max-lg:justify-center max-lg:px-0 lg:min-h-9 lg:text-sm",
                     active && "bg-primary text-white shadow-sm hover:bg-primary",
                   )}
                 >
                   <it.icon className="size-[18px] shrink-0" />
-                  {it.label}
-                  {it.href === "/express" && <span className="ml-auto rounded-md bg-gold/90 px-1.5 py-0.5 text-[10px] font-bold text-navy">RAPIDE</span>}
+                  <span className={cn("truncate", rail && "max-lg:sr-only")}>{it.label}</span>
                 </Link>
               );
             })}
@@ -235,6 +259,7 @@ export function AppNav({ ctx }: { ctx: NavContext }) {
   return (
     <>
       <SyncEngine userId={ctx.userId} orgId={ctx.orgId} />
+      <CommandPalette commands={commandsFor(ctx)} />
 
       {/* Barre supérieure mobile : marque, PDV actif, synchronisation toujours visible */}
       <header className="no-print sticky top-0 z-30 flex items-center gap-2 bg-navy px-3 pt-[max(env(safe-area-inset-top),0.5rem)] pb-2 text-white md:hidden">
@@ -246,37 +271,62 @@ export function AppNav({ ctx }: { ctx: NavContext }) {
           </div>
         </Link>
         <SyncIndicator compact className="ml-auto" />
+        <button type="button" onClick={openCommandPalette} className="grid size-10 place-items-center rounded-xl hover:bg-white/10" aria-label="Rechercher">
+          <Search className="size-5" />
+        </button>
         <button type="button" onClick={() => setOpen(true)} className="grid size-10 place-items-center rounded-xl hover:bg-white/10" aria-label="Menu">
           <Menu className="size-5" />
         </button>
       </header>
 
-      {/* Barre latérale bureau */}
-      <aside className="no-print sticky top-0 hidden h-dvh w-[272px] shrink-0 flex-col bg-sidebar text-sidebar-foreground md:flex">
-        <div className="px-5 pt-6 pb-4">
-          <Link href="/" aria-label="PDV 360 — accueil">
-            <BrandLogo tone="dark" withPublisher className="h-11" />
+      {/* Barre latérale : rail d'icônes sur tablette, complète sur ordinateur */}
+      <aside className="no-print sticky top-0 hidden h-dvh w-[4.75rem] shrink-0 flex-col bg-sidebar text-sidebar-foreground md:flex lg:w-64">
+        <div className="space-y-3 px-3 pt-5 pb-3">
+          <Link href="/" aria-label="PDV 360 — accueil" className="flex justify-center lg:justify-start lg:px-2">
+            <BrandSymbol tone="dark" className="size-9 lg:hidden" />
+            <span className="hidden lg:block">
+              <BrandLogo tone="dark" withPublisher className="h-10" />
+            </span>
           </Link>
+          <div className="hidden lg:block">
+            <ContextSwitcher ctx={ctx} />
+          </div>
+          <button
+            type="button"
+            onClick={openCommandPalette}
+            title="Rechercher (Ctrl K)"
+            className="flex min-h-10 w-full items-center justify-center gap-2.5 rounded-xl bg-white/8 text-sm text-white/75 transition-colors hover:bg-white/12 hover:text-white lg:justify-start lg:px-3"
+          >
+            <Search className="size-[18px] shrink-0" />
+            <span className="max-lg:sr-only">Rechercher</span>
+            <kbd className="ml-auto hidden rounded-md bg-white/10 px-1.5 py-0.5 font-sans text-[11px] text-white/70 lg:inline">Ctrl K</kbd>
+          </button>
         </div>
-        <div className="px-3 pb-3">
-          <ContextSwitcher ctx={ctx} />
+        <div className="scrollbar-slim min-h-0 flex-1 overflow-y-auto px-3 pb-3">
+          <NavLinks ctx={ctx} rail />
         </div>
-        <div className="min-h-0 flex-1 overflow-y-auto px-3 pb-4">
-          <NavLinks ctx={ctx} />
-        </div>
-        <div className="space-y-3 border-t border-sidebar-border p-3">
-          <SyncIndicator />
-          <div className="flex items-center justify-between gap-2 px-1">
-            <div className="min-w-0">
-              <div className="truncate text-sm font-semibold">{ctx.userName}</div>
-              <div className="truncate text-xs text-white/55">{ctx.email}</div>
-            </div>
+        <button type="button" onClick={() => setOpen(true)} title="Compte et point de vente" className="m-3 grid min-h-11 place-items-center rounded-xl text-white/80 hover:bg-white/8 lg:hidden">
+          <Menu className="size-5" />
+          <span className="sr-only">Compte et point de vente</span>
+        </button>
+        <div className="hidden space-y-2 border-t border-sidebar-border p-3 lg:block">
+          <div className="flex items-center justify-between gap-1">
+            <SyncIndicator />
             <ThemeToggle />
           </div>
-          <InstallButton />
-          <button onClick={logout} className="flex min-h-10 w-full items-center gap-3 rounded-xl px-3 text-sm text-white/80 hover:bg-white/8 hover:text-white">
-            <LogOut className="size-[18px]" /> Déconnexion
-          </button>
+          <InstallButton hideManual />
+          <div className="flex items-center gap-2.5 px-1">
+            <span className="grid size-9 shrink-0 place-items-center rounded-full bg-white/12 text-sm font-semibold" aria-hidden>
+              {(ctx.userName || ctx.email).slice(0, 1).toUpperCase()}
+            </span>
+            <div className="min-w-0 flex-1 leading-tight">
+              <div className="truncate text-sm font-semibold" title={ctx.email}>{ctx.userName}</div>
+              <div className="text-xs text-white/60">{ROLE_LABELS[ctx.role]}</div>
+            </div>
+            <button type="button" onClick={logout} title="Déconnexion" aria-label="Déconnexion" className="grid size-9 shrink-0 place-items-center rounded-xl text-white/75 hover:bg-white/8 hover:text-white">
+              <LogOut className="size-[18px]" />
+            </button>
+          </div>
         </div>
       </aside>
 
@@ -289,6 +339,13 @@ export function AppNav({ ctx }: { ctx: NavContext }) {
           </SheetHeader>
           <div className="space-y-4 px-3 pb-6">
             <ContextSwitcher ctx={ctx} />
+            <div className="flex items-center justify-between gap-3 px-1">
+              <div className="min-w-0 leading-tight">
+                <div className="truncate text-sm font-semibold">{ctx.userName}</div>
+                <div className="text-xs text-white/60">{ROLE_LABELS[ctx.role]}</div>
+              </div>
+              <SyncIndicator />
+            </div>
             <NavLinks ctx={ctx} onNavigate={() => setOpen(false)} />
             <div className="flex items-center justify-between rounded-xl bg-white/5 p-3">
               <span className="text-sm">Thème</span>

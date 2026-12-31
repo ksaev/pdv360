@@ -3,8 +3,7 @@ import { db, getServices, getSettings, getTariffRules, walletBalances } from "@/
 import { storageMode } from "@/lib/storage";
 import { formatDateTime } from "@/lib/format";
 import { SettingsClient } from "./settings-client";
-import Link from "next/link";
-import { PageHelp } from "@/components/help/page-help";
+import { PageHeader, Panel } from "@/components/shell/page";
 
 export const metadata = { title: "Opérateurs & réglages" };
 
@@ -56,17 +55,8 @@ export default async function SettingsPage() {
     ),
   ]);
   return (
-    <div className="space-y-6">
-      <div>
-        <h1 className="flex items-center gap-2 text-2xl font-bold tracking-tight">Opérateurs &amp; réglages <PageHelp slug="commissions" /></h1>
-        <p className="text-sm text-muted-foreground">Stockage des documents : {storageMode()}</p>
-      </div>
-
-      <p className="rounded-xl bg-accent px-4 py-2.5 text-sm">
-        Soldes d&apos;ouverture, transferts et ajustements : <Link href="/caisses#fonds" className="font-semibold text-primary">Caisses &amp; puces</Link>. Points de vente :{" "}
-        <Link href="/parametres/points-de-vente" className="font-semibold text-primary">Points de vente</Link>. Équipe :{" "}
-        <Link href="/parametres/equipe" className="font-semibold text-primary">Équipe &amp; rôles</Link>.
-      </p>
+    <div className="space-y-5">
+      <PageHeader title="Opérateurs & réglages" help="commissions" description={`Opérateurs, caisses et barèmes. Documents stockés : ${storageMode()}.`} />
 
       <SettingsClient
         businessName={settings.business_name}
@@ -75,11 +65,10 @@ export default async function SettingsPage() {
         rules={rules}
       />
 
-      <section className="space-y-2">
-        <h2 className="text-sm font-semibold text-muted-foreground uppercase">Journal d&apos;audit (60 derniers)</h2>
-        <ul className="divide-y rounded-2xl bg-card text-sm ring-1 ring-border">
+      <Panel flush title="Journal d'audit" description="60 dernières actions">
+        <ul className="max-h-96 divide-y overflow-y-auto text-sm" tabIndex={0} aria-label="Journal d'audit">
           {logs.rows.map((l) => (
-            <li key={l.id} className="flex flex-wrap justify-between gap-2 px-4 py-2">
+            <li key={l.id} className="flex flex-wrap justify-between gap-x-4 gap-y-0.5 px-4 py-2.5 sm:px-5">
               <span>
                 <strong>{ACTION_LABELS[l.action] ?? l.action}</strong>{" "}
                 <span className="text-muted-foreground">
@@ -94,7 +83,7 @@ export default async function SettingsPage() {
             </li>
           ))}
         </ul>
-      </section>
+      </Panel>
     </div>
   );
 }

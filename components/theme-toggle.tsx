@@ -29,7 +29,7 @@ export function ThemeToggle({ className }: { className?: string }) {
           title={o.label}
           onClick={() => setTheme(o.value)}
           className={cn(
-            "grid size-8 place-items-center rounded-md text-current/70 transition-colors hover:text-current",
+            "grid size-[26px] place-items-center rounded-md text-current/70 transition-colors hover:text-current",
             mounted && theme === o.value && "bg-white/15 text-current",
           )}
         >

@@ -1,6 +1,7 @@
 "use client";
 // Visite guidée interactive. Fonctionne hors connexion (contenu embarqué).
 // Les démonstrations utilisent des données FICTIVES isolées : rien n'est envoyé ni enregistré.
+import { usePathname } from "next/navigation";
 import { useCallback, useEffect, useLayoutEffect, useState } from "react";
 import { ArrowLeft, ArrowRight, X, PlayCircle, RotateCcw } from "lucide-react";
 import { markTourDone } from "@/app/actions/context";
@@ -146,6 +147,7 @@ export function startTour() {
 }
 
 export function GuidedTour({ autoStart, role }: { autoStart: boolean; role: Role }) {
+  const pathname = usePathname();
   const steps = STEPS.filter((s) => role !== "viewer" || (s.id !== "deposit" && s.id !== "withdrawal"));
   const [state, setState] = useState<"idle" | "running" | "paused">("idle");
   const [i, setI] = useState(0);
@@ -212,13 +214,13 @@ export function GuidedTour({ autoStart, role }: { autoStart: boolean; role: Role
   }
 
   if (state === "paused")
-    return (
+    return pathname !== "/" && pathname !== "/aide" ? null : (
       <button
         type="button"
         onClick={() => setState("running")}
-        className="no-print fixed right-4 bottom-24 z-40 inline-flex items-center gap-2 rounded-full bg-navy px-4 py-2.5 text-sm font-semibold text-white shadow-lg md:bottom-6"
+        className="no-print fixed right-4 bottom-24 z-40 inline-flex items-center gap-2 rounded-full bg-navy px-3.5 py-2 text-sm font-semibold text-white shadow-lg md:bottom-6"
       >
-        <PlayCircle className="size-4" /> Reprendre la visite ({i + 1}/{steps.length})
+        <PlayCircle className="size-4" /> <span className="max-md:sr-only">Reprendre la visite</span> {i + 1}/{steps.length}
       </button>
     );
   if (state !== "running" || !step) return null;

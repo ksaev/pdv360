@@ -25,7 +25,7 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
           isPlatformAdmin: ctx.isPlatformAdmin,
         }}
       />
-      <main id="contenu" className="mx-auto w-full max-w-6xl flex-1 px-4 pt-4 pb-28 md:px-8 md:pt-8 md:pb-10">
+      <main id="contenu" className="mx-auto w-full max-w-[1600px] min-w-0 flex-1 px-4 pt-4 pb-28 md:px-6 md:pt-6 md:pb-10 xl:px-8">
         <InstallBanner />
         {children}
       </main>

@@ -28,7 +28,7 @@ export function PersonCreateForm() {
           router.push(`/personnes/${r.id}`);
         })
       }
-      className="grid gap-3 rounded-2xl bg-card p-4 ring-1 ring-border sm:grid-cols-[1fr_1fr_auto]"
+      className="panel grid gap-3 p-4 sm:grid-cols-[1fr_1fr_auto]"
     >
       <Input name="name" required placeholder="Nom" className="h-12 text-base" autoFocus />
       <Input name="phone" placeholder="Téléphone (facultatif)" inputMode="tel" className="h-12 text-base" />
@@ -57,12 +57,12 @@ export function PersonEditForm({ id, name, phone, notes, archived }: { id: strin
           router.refresh();
         })
       }
-      className="grid gap-3 sm:grid-cols-2"
+      className="grid gap-3"
     >
       <Input name="name" defaultValue={name} required className="h-11" />
       <Input name="phone" defaultValue={phone ?? ""} placeholder="Téléphone" className="h-11" />
-      <Textarea name="notes" defaultValue={notes ?? ""} placeholder="Notes" className="sm:col-span-2" rows={2} />
-      <div className="flex gap-2 sm:col-span-2">
+      <Textarea name="notes" defaultValue={notes ?? ""} placeholder="Notes" rows={2} />
+      <div className="flex gap-2">
         <Button type="submit" disabled={pending}>
           Enregistrer
         </Button>
