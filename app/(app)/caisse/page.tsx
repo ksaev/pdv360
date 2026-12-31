@@ -1,3 +1,4 @@
+import { MetricStrip, PageHeader } from "@/components/shell/page";
 import { requireContext } from "@/lib/tenancy/context";
 import { db, getPersons, listCommitments, walletBalances } from "@/lib/data";
 import { loadCorrection } from "@/lib/correction";
@@ -37,20 +38,9 @@ export default async function CaissePage({ searchParams }: PageProps<"/caisse">)
       : { type, personId: sp.person, commitmentId: sp.commitment };
 
   return (
-    <div className="mx-auto max-w-3xl space-y-5">
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <h1 className="text-2xl font-bold tracking-tight">Caisse de gestion</h1>
-          <p className="text-sm text-muted-foreground">Avances, dettes, dépenses et mouvements hors guichet · strictement séparée des caisses des points de vente</p>
-        </div>
-        <div className="flex flex-wrap gap-2">
-          {personal.map((w) => (
-            <div key={w.id} className="rounded-xl bg-card px-3 py-1.5 text-sm ring-1 ring-border">
-              {w.name} : <strong className="amount">{formatAmount(w.balance)}</strong>
-            </div>
-          ))}
-        </div>
-      </div>
+    <div className="space-y-5">
+      <PageHeader title="Dépenses et avances" description="Dépenses, avances et dettes hors guichet, strictement séparées des caisses des points de vente." />
+      {personal.length > 0 && <MetricStrip items={personal.map((w) => ({ label: w.name, value: formatAmount(w.balance), tone: w.balance < 0 ? "negative" : "default" }))} />}
       {personal.length === 0 ? (
         <p className="rounded-xl bg-card p-6 text-sm ring-1 ring-border">Aucune caisse de gestion active. Ajoutez-en une dans « Caisses & puces ».</p>
       ) : (

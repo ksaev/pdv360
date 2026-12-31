@@ -30,8 +30,8 @@ export function PeriodFilter({ current, from, to, withAll = false }: { current: 
 
   const opts = withAll ? [...OPTIONS, { key: "all", label: "Tout" }] : OPTIONS;
   return (
-    <div className="flex flex-col gap-2">
-      <div className="inline-flex flex-wrap rounded-xl bg-card p-1 shadow-sm ring-1 ring-border">
+    <div className="flex w-full flex-col gap-2 sm:w-auto">
+      <div className="flex w-full rounded-xl bg-card p-1 shadow-sm ring-1 ring-border sm:w-auto">
         {opts.map((o) => (
           <button
             key={o.key}
@@ -44,9 +44,9 @@ export function PeriodFilter({ current, from, to, withAll = false }: { current: 
               }
             }}
             className={cn(
-              "rounded-lg px-3.5 py-2 text-sm font-medium text-muted-foreground transition-colors",
+              "min-h-9 flex-1 rounded-lg px-2.5 text-sm whitespace-nowrap sm:px-3.5 font-medium text-muted-foreground transition-colors",
               (current === o.key && !(o.key !== "custom" && custom)) || (o.key === "custom" && custom)
-                ? "bg-navy text-white"
+                ? "bg-primary text-primary-foreground"
                 : "hover:bg-muted",
             )}
           >
@@ -56,13 +56,13 @@ export function PeriodFilter({ current, from, to, withAll = false }: { current: 
       </div>
       {custom && (
         <div className="flex flex-wrap items-center gap-2">
-          <input type="date" value={f} onChange={(e) => setF(e.target.value)} className="h-10 rounded-lg border bg-card px-2 text-sm" />
+          <input type="date" value={f} onChange={(e) => setF(e.target.value)} className="field w-auto flex-1" />
           <span className="text-sm text-muted-foreground">au</span>
-          <input type="date" value={t} onChange={(e) => setT(e.target.value)} className="h-10 rounded-lg border bg-card px-2 text-sm" />
+          <input type="date" value={t} onChange={(e) => setT(e.target.value)} className="field w-auto flex-1" />
           <button
             type="button"
             onClick={() => go({ period: "custom", from: f, to: t })}
-            className="h-10 rounded-lg bg-primary px-4 text-sm font-medium text-white"
+            className="h-11 rounded-xl bg-primary px-4 text-sm font-medium text-white"
           >
             Appliquer
           </button>

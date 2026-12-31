@@ -1,6 +1,6 @@
 import { requireContext } from "@/lib/tenancy/context";
 import { db } from "@/lib/db";
-import { PageHelp } from "@/components/help/page-help";
+import { PageHeader } from "@/components/shell/page";
 import { TeamManager, type Member, type Invitation } from "./team-manager";
 
 export const metadata = { title: "Équipe & rôles" };
@@ -22,13 +22,8 @@ export default async function TeamPage() {
     ),
   ]);
   return (
-    <div className="mx-auto max-w-3xl space-y-5">
-      <div>
-        <h1 className="flex items-center gap-2 text-2xl font-bold tracking-tight">
-          Équipe &amp; rôles <PageHelp slug="equipe-et-roles" />
-        </h1>
-        <p className="text-sm text-muted-foreground">Un compte par personne. Chaque opération reste attribuée à son auteur.</p>
-      </div>
+    <div className="space-y-5">
+      <PageHeader title="Équipe" help="equipe-et-roles" description="Un compte par personne : chaque opération reste attribuée à son auteur." />
       <TeamManager
         me={ctx.user.id}
         myRole={ctx.role}

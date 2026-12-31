@@ -1,8 +1,9 @@
-import { FileSpreadsheet, FileText } from "lucide-react";
+import Link from "next/link";
+import { ChevronDown, FileSpreadsheet, FileText, Printer, Search } from "lucide-react";
 import { requireContext, scopePos } from "@/lib/tenancy/context";
 import { can } from "@/lib/tenancy/permissions";
 import { PosScope } from "@/components/pos-scope";
-import { PageHelp } from "@/components/help/page-help";
+import { MetricStrip, PageHeader, Panel } from "@/components/shell/page";
 import { db, getPersons, getServices } from "@/lib/data";
 import { searchOperations } from "@/lib/ledger/queries";
 import { parseOperationFilters } from "@/lib/filters";
@@ -11,7 +12,7 @@ import { OperationList } from "@/components/operation-list";
 import { formatAmount } from "@/lib/domain/money";
 import { TYPE_LABELS } from "@/lib/domain/operations";
 
-export const metadata = { title: "Historique et rapports" };
+export const metadata = { title: "Historique" };
 const PAGE = 50;
 
 export default async function HistoryPage({ searchParams }: PageProps<"/historique">) {
@@ -31,118 +32,103 @@ export default async function HistoryPage({ searchParams }: PageProps<"/historiq
   ]);
   const qs = new URLSearchParams(Object.entries(sp).filter(([k, v]) => v && k !== "page") as [string, string][]);
   const pages = Math.max(1, Math.ceil(result.total.count / PAGE));
-  const sel = "h-11 rounded-lg border bg-card px-3 text-sm";
+  const moreActive = [sp.scope, sp.service, sp.person, sp.min, sp.max].filter(Boolean).length;
+  const link = "inline-flex h-11 items-center gap-2 rounded-xl bg-card px-3.5 text-sm font-semibold shadow-sm ring-1 ring-border transition-colors hover:bg-accent";
 
   return (
     <div className="space-y-5">
-      <div className="flex flex-col gap-3 md:flex-row md:items-end md:justify-between">
-        <div>
-          <h1 className="flex items-center gap-2 text-2xl font-bold tracking-tight">Historique <PageHelp slug="reference-operateur" /></h1>
-          <p className="text-sm text-muted-foreground">{period.label}</p>
-        </div>
-        <div className="flex flex-wrap items-start gap-2">
-          <PosScope current={posId} poses={ctx.poses} allowAll={allowAll} />
-          <PeriodFilter current={period.key} from={period.fromStr} to={period.toStr} withAll />
-        </div>
-      </div>
+      <PageHeader title="Historique" help="reference-operateur" description={`Toutes les opérations · ${period.label}`}>
+        <PosScope current={posId} poses={ctx.poses} allowAll={allowAll} />
+        <PeriodFilter current={period.key} from={period.fromStr} to={period.toStr} withAll />
+      </PageHeader>
 
-      <form className="grid gap-2 rounded-2xl bg-card p-3 ring-1 ring-border sm:grid-cols-2 lg:grid-cols-4">
-        {sp.period && <input type="hidden" name="period" value={sp.period} />}
-        {sp.from && <input type="hidden" name="from" value={sp.from} />}
-        {sp.to && <input type="hidden" name="to" value={sp.to} />}
-        {sp.pos && <input type="hidden" name="pos" value={sp.pos} />}
-        <input name="q" defaultValue={sp.q} placeholder="Référence, client, téléphone, motif…" className={`${sel} lg:col-span-2`} />
-        <select name="type" defaultValue={sp.type ?? ""} className={sel}>
-          <option value="">Tous les types</option>
-          {Object.entries(TYPE_LABELS).map(([k, v]) => (
-            <option key={k} value={k}>
-              {v}
-            </option>
-          ))}
-        </select>
-        {personal && <select name="scope" defaultValue={sp.scope ?? ""} className={sel}>
-          <option value="">PDV + personnel + interne</option>
-          <option value="pdv">PDV uniquement</option>
-          <option value="personal">Personnel uniquement</option>
-          <option value="internal">Interne (transferts, ouvertures, ajustements)</option>
-        </select>}
-        <select name="service" defaultValue={sp.service ?? ""} className={sel}>
-          <option value="">Tous les opérateurs</option>
-          {services.map((s) => (
-            <option key={s.id} value={s.id}>
-              {s.name}
-            </option>
-          ))}
-        </select>
-        {personal && <select name="person" defaultValue={sp.person ?? ""} className={sel}>
-          <option value="">Toutes les personnes</option>
-          {persons.map((p) => (
-            <option key={p.id} value={p.id}>
-              {p.name}
-            </option>
-          ))}
-        </select>}
-        <div className="flex gap-2">
-          <input name="min" defaultValue={sp.min} placeholder="Montant min" inputMode="numeric" className={`${sel} w-full`} />
-          <input name="max" defaultValue={sp.max} placeholder="max" inputMode="numeric" className={`${sel} w-full`} />
-        </div>
-        <div className="flex gap-2">
-          <select name="status" defaultValue={sp.status ?? ""} className={`${sel} flex-1`}>
-            <option value="">Tous statuts</option>
-            <option value="validated">Validées</option>
-            <option value="voided">Annulées</option>
-          </select>
-          <button className="h-11 rounded-lg bg-primary px-4 text-sm font-semibold text-white">Filtrer</button>
-        </div>
-      </form>
+      <MetricStrip
+        items={[
+          { label: "Opérations", value: result.total.count.toLocaleString("fr-FR") },
+          { label: "Montant transactionnel", value: formatAmount(result.total.volume), hint: "Opérations validées" },
+          { label: "Frais perçus", value: formatAmount(result.total.fees) },
+          { label: "Commissions", value: formatAmount(result.total.commissions) },
+        ]}
+      />
 
-      <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
-        <Kpi label="Opérations" value={String(result.total.count)} />
-        <Kpi label="Montant transactionnel (validé)" value={formatAmount(result.total.volume)} />
-        <Kpi label="Frais perçus" value={formatAmount(result.total.fees)} />
-        <Kpi label="Commissions" value={formatAmount(result.total.commissions)} />
-      </div>
+      <Panel flush>
+        <form className="space-y-3 border-b p-3 sm:p-4">
+          {(["period", "from", "to", "pos"] as const).map((k) => sp[k] && <input key={k} type="hidden" name={k} value={sp[k]} />)}
+          <div className="grid grid-cols-2 gap-2 lg:grid-cols-[minmax(0,1fr)_12rem_11rem_auto]">
+            <label className="relative col-span-2 lg:col-span-1">
+              <span className="sr-only">Rechercher</span>
+              <Search className="pointer-events-none absolute top-1/2 left-3 size-[18px] -translate-y-1/2 text-muted-foreground" aria-hidden />
+              <input name="q" defaultValue={sp.q} placeholder="Référence, client, opérateur, motif…" className="field pl-10" />
+            </label>
+            <select name="type" aria-label="Type d'opération" defaultValue={sp.type ?? ""} className="field">
+              <option value="">Tous les types</option>
+              {Object.entries(TYPE_LABELS).map(([k, v]) => (
+                <option key={k} value={k}>{v}</option>
+              ))}
+            </select>
+            <select name="status" aria-label="Statut" defaultValue={sp.status ?? ""} className="field">
+              <option value="">Tous les statuts</option>
+              <option value="validated">Validées</option>
+              <option value="voided">Annulées</option>
+            </select>
+            <button className="h-11 rounded-xl bg-primary px-5 text-sm font-semibold text-white hover:bg-primary/90 col-span-2 lg:col-span-1">Filtrer</button>
+          </div>
+          <div className="flex flex-wrap items-start justify-between gap-2">
+            <details open={moreActive > 0} className="group min-w-0 open:w-full">
+              <summary className="inline-flex min-h-9 list-none items-center gap-1.5 rounded-lg text-sm font-semibold text-primary [&::-webkit-details-marker]:hidden">
+                <ChevronDown className="size-4 transition-transform group-open:rotate-180" aria-hidden /> Plus de filtres{moreActive > 0 ? ` (${moreActive})` : ""}
+              </summary>
+              <div className="mt-2 grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
+                <select name="service" aria-label="Opérateur" defaultValue={sp.service ?? ""} className="field">
+                  <option value="">Tous les opérateurs</option>
+                  {services.map((s) => (
+                    <option key={s.id} value={s.id}>{s.name}</option>
+                  ))}
+                </select>
+                {personal && (
+                  <select name="scope" aria-label="Périmètre" defaultValue={sp.scope ?? ""} className="field">
+                    <option value="">PDV, gestion et interne</option>
+                    <option value="pdv">Point de vente</option>
+                    <option value="personal">Caisse de gestion</option>
+                    <option value="internal">Interne (transferts, ouvertures…)</option>
+                  </select>
+                )}
+                {personal && (
+                  <select name="person" aria-label="Personne" defaultValue={sp.person ?? ""} className="field">
+                    <option value="">Toutes les personnes</option>
+                    {persons.map((p) => (
+                      <option key={p.id} value={p.id}>{p.name}</option>
+                    ))}
+                  </select>
+                )}
+                <div className="flex gap-2">
+                  <input name="min" aria-label="Montant minimum" defaultValue={sp.min} placeholder="Montant min." inputMode="numeric" className="field" />
+                  <input name="max" aria-label="Montant maximum" defaultValue={sp.max} placeholder="Max." inputMode="numeric" className="field" />
+                </div>
+              </div>
+            </details>
+            {can(ctx.role, "report.export") && (
+              <div className="flex flex-wrap gap-2">
+                <a href={`/api/export?format=xlsx&${qs}`} className={link}><FileSpreadsheet className="size-[18px] text-success" aria-hidden /> Excel</a>
+                <a href={`/api/export?format=pdf&${qs}`} className={link}><FileText className="size-[18px] text-danger" aria-hidden /> PDF</a>
+                <a href={`/api/export?format=pdf&print=1&${qs}`} target="_blank" className={link}><Printer className="size-[18px] text-muted-foreground" aria-hidden /> Imprimer</a>
+              </div>
+            )}
+          </div>
+        </form>
 
-      {can(ctx.role, "report.export") && <div className="flex flex-wrap gap-2">
-        <a href={`/api/export?format=xlsx&${qs}`} className="inline-flex h-11 items-center gap-2 rounded-lg bg-card px-4 text-sm font-semibold ring-1 ring-border hover:bg-accent">
-          <FileSpreadsheet className="size-5 text-success" /> Export Excel
-        </a>
-        <a href={`/api/export?format=pdf&${qs}`} className="inline-flex h-11 items-center gap-2 rounded-lg bg-card px-4 text-sm font-semibold ring-1 ring-border hover:bg-accent">
-          <FileText className="size-5 text-danger" /> Export PDF
-        </a>
-        <a href={`/api/export?format=pdf&print=1&${qs}`} target="_blank" className="inline-flex h-11 items-center gap-2 rounded-lg bg-card px-4 text-sm font-semibold ring-1 ring-border hover:bg-accent">
-          Imprimer
-        </a>
-      </div>}
+        <OperationList items={result.items} showPos={!posId && ctx.poses.length > 1} empty="Aucune opération pour ces critères" />
 
-      <OperationList items={result.items} empty="Aucune opération pour ces critères." />
-
-      {pages > 1 && (
-        <div className="flex items-center justify-center gap-3 text-sm">
-          {page > 1 && (
-            <a className="rounded-lg bg-card px-3 py-2 ring-1 ring-border" href={`?${qs}&page=${page - 1}`}>
-              ← Précédent
-            </a>
-          )}
-          <span>
-            Page {page} / {pages}
-          </span>
-          {page < pages && (
-            <a className="rounded-lg bg-card px-3 py-2 ring-1 ring-border" href={`?${qs}&page=${page + 1}`}>
-              Suivant →
-            </a>
-          )}
-        </div>
-      )}
-    </div>
-  );
-}
-
-function Kpi({ label, value }: { label: string; value: string }) {
-  return (
-    <div className="rounded-2xl bg-card p-3 ring-1 ring-border">
-      <div className="text-xs text-muted-foreground">{label}</div>
-      <div className="amount text-lg font-bold">{value}</div>
+        {pages > 1 && (
+          <nav aria-label="Pagination" className="flex items-center justify-between gap-3 border-t px-4 py-3 text-sm sm:px-5">
+            <span className="text-muted-foreground">Page {page} sur {pages}</span>
+            <span className="flex gap-2">
+              {page > 1 && <Link className={link} href={`?${qs}&page=${page - 1}`}>Précédent</Link>}
+              {page < pages && <Link className={link} href={`?${qs}&page=${page + 1}`}>Suivant</Link>}
+            </span>
+          </nav>
+        )}
+      </Panel>
     </div>
   );
 }

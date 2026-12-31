@@ -65,34 +65,35 @@ export function OperationActions({
   const consentStr = consentText(signer.trim() || "…", typeLabel, amountLabel, dateLabel);
 
   return (
-    <section className="space-y-3 rounded-2xl bg-card p-4 ring-1 ring-border">
-      <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+    <section className="panel space-y-3 p-4 sm:p-5">
+      <h2 className="text-[15px] font-semibold">Actions</h2>
+      <div className="grid grid-cols-2 gap-2 [&>button]:h-auto [&>button]:min-h-12 [&>button]:py-2 [&>button]:text-center [&>button]:whitespace-normal">
         {hasService && perms.reference && (
-          <Button variant={panel === "ref" ? "default" : "outline"} className="h-12" onClick={() => setPanel(panel === "ref" ? "none" : "ref")}>
+          <Button variant={panel === "ref" ? "default" : "outline"} onClick={() => setPanel(panel === "ref" ? "none" : "ref")}>
             <Hash /> {currentRef ? "Corriger la référence" : "Ajouter la référence"}
           </Button>
         )}
         {perms.confirm && !confirmed && (
-          <Button variant={panel === "confirm" ? "default" : "outline"} className="h-12" onClick={() => setPanel(panel === "confirm" ? "none" : "confirm")}>
+          <Button variant={panel === "confirm" ? "default" : "outline"} onClick={() => setPanel(panel === "confirm" ? "none" : "confirm")}>
             <BadgeCheck /> Confirmer manuellement
           </Button>
         )}
         {perms.receipt && (
-          <Button variant={panel === "receipt" ? "default" : "outline"} className="h-12" onClick={() => setPanel(panel === "receipt" ? "none" : "receipt")}>
+          <Button variant={panel === "receipt" ? "default" : "outline"} onClick={() => setPanel(panel === "receipt" ? "none" : "receipt")}>
             <ReceiptText /> Nouveau reçu
           </Button>
         )}
         {perms.sign && (
-          <Button variant={panel === "sign" ? "default" : "outline"} className="h-12" onClick={() => setPanel(panel === "sign" ? "none" : "sign")}>
+          <Button variant={panel === "sign" ? "default" : "outline"} onClick={() => setPanel(panel === "sign" ? "none" : "sign")}>
             <PenLine /> Faire signer
           </Button>
         )}
         {perms.void && (
           <>
-            <Button variant={panel === "correct" ? "default" : "outline"} className="h-12" onClick={() => setPanel(panel === "correct" ? "none" : "correct")}>
+            <Button variant={panel === "correct" ? "default" : "outline"} onClick={() => setPanel(panel === "correct" ? "none" : "correct")}>
               <Wrench /> Corriger
             </Button>
-            <Button variant={panel === "void" ? "destructive" : "outline"} className="h-12" onClick={() => setPanel(panel === "void" ? "none" : "void")}>
+            <Button variant={panel === "void" ? "destructive" : "outline"} onClick={() => setPanel(panel === "void" ? "none" : "void")}>
               <Ban /> Annuler
             </Button>
           </>
@@ -230,7 +231,7 @@ export function OperationActions({
         <div className="grid gap-3 sm:grid-cols-3">
           <div className="space-y-1">
             <Label htmlFor="tpl">Modèle</Label>
-            <select id="tpl" value={templateId} onChange={(e) => setTemplateId(e.target.value)} className="h-11 w-full rounded-lg border bg-card px-3">
+            <select id="tpl" value={templateId} onChange={(e) => setTemplateId(e.target.value)} className="field">
               <option value="">Modèle par défaut</option>
               {templates.map((t) => (
                 <option key={t.id} value={t.id}>
@@ -241,7 +242,7 @@ export function OperationActions({
           </div>
           <div className="space-y-1">
             <Label htmlFor="fmt">Format</Label>
-            <select id="fmt" value={format} onChange={(e) => setFormat(e.target.value as ReceiptFormat)} className="h-11 w-full rounded-lg border bg-card px-3">
+            <select id="fmt" value={format} onChange={(e) => setFormat(e.target.value as ReceiptFormat)} className="field">
               <option value="">Format du modèle</option>
               {Object.entries(FORMAT_LABELS).map(([k, v]) => (
                 <option key={k} value={k}>

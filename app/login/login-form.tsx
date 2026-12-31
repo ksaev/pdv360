@@ -17,7 +17,7 @@ type Mode = "signin" | "signup";
  * - Sans invitation : la création de compte crée l'entreprise du client (il en devient propriétaire).
  * - Avec invitation : l'utilisateur rejoint l'entreprise qui l'a invité (adresse e-mail imposée).
  */
-export function LoginForm({ invite, initialMode = "signin" }: { invite?: { token: string; email: string }; initialMode?: Mode }) {
+export function LoginForm({ invite, initialMode = "signin", next = "/" }: { invite?: { token: string; email: string }; initialMode?: Mode; /** Page interne à ouvrir ensuite (fixée par le serveur, jamais lue dans l'URL). */ next?: string }) {
   const router = useRouter();
   const [mode, setMode] = useState<Mode>(initialMode);
   const [pending, setPending] = useState(false);
@@ -50,7 +50,7 @@ export function LoginForm({ invite, initialMode = "signin" }: { invite?: { token
           if (!r.ok) return void toast.error(r.error);
         }
       }
-      router.replace(mode === "signup" && !invite ? "/" : "/");
+      router.replace(next);
       router.refresh();
     } finally {
       setPending(false);

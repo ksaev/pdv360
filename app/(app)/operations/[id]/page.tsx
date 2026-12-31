@@ -1,3 +1,4 @@
+import { MetricStrip, Panel } from "@/components/shell/page";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Paperclip, PenLine, ReceiptText } from "lucide-react";
@@ -61,6 +62,11 @@ export default async function OperationPage({ params }: PageProps<"/operations/[
   const correctHref =
     op.scope === "pdv" ? `/pdv?replaces=${op.id}` : op.scope === "personal" ? `/caisse?replaces=${op.id}` : `/caisses?replaces=${op.id}#fonds`;
 
+  const isPartner = op.type === "partner_in" || op.type === "partner_out";
+  const partner = isPartner
+    ? (await db.query<{ partnership_id: string; active: boolean }>(`SELECT partnership_id, status IN ('pending','confirmed') AS active FROM partner_movements WHERE tx_a = $1 OR tx_b = $1`, [id])).rows[0]
+    : null;
+
   const fields: [string, string | null][] = [
     ["Référence", op.reference],
     ["Référence opérateur", currentRef ?? (op.service_id ? "Non renseignée" : null)],
@@ -79,25 +85,25 @@ export default async function OperationPage({ params }: PageProps<"/operations/[
   ];
 
   return (
-    <div className="mx-auto max-w-3xl space-y-5">
+    <div className="space-y-5">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <Link href="/historique" className="text-sm text-primary">
             ← Historique
           </Link>
-          <h1 className="mt-1 text-2xl font-bold tracking-tight">{op.type_label}</h1>
+          <h1 className="mt-1 text-2xl font-bold tracking-tight sm:text-[1.75rem]">{op.type_label}</h1>
           <div className="amount text-sm text-muted-foreground">{op.reference}</div>
         </div>
         <div className="text-right">
           <div className={`amount text-3xl font-bold ${voided ? "line-through opacity-50" : ""}`}>{formatAmount(op.amount)}</div>
           <div className="mt-1 flex flex-wrap justify-end gap-1">
             {voided ? (
-              <span className="rounded bg-danger-soft px-2 py-0.5 text-xs font-bold text-danger uppercase">Annulée</span>
+              <span className="rounded bg-danger-soft px-2 py-0.5 text-xs font-semibold text-danger">Annulée</span>
             ) : (
               <>
-                <span className="rounded bg-accent px-2 py-0.5 text-xs font-bold text-primary uppercase">Enregistrée</span>
-                {op.origin === "offline" && <span className="rounded bg-accent px-2 py-0.5 text-xs font-bold text-primary uppercase">Synchronisée</span>}
-                {op.confirmed_at && <span className="rounded bg-success-soft px-2 py-0.5 text-xs font-bold text-success uppercase">Confirmée manuellement</span>}
+                <span className="rounded bg-accent px-2 py-0.5 text-xs font-semibold text-accent-foreground">Enregistrée</span>
+                {op.origin === "offline" && <span className="rounded bg-accent px-2 py-0.5 text-xs font-semibold text-accent-foreground">Synchronisée</span>}
+                {op.confirmed_at && <span className="rounded bg-success-soft px-2 py-0.5 text-xs font-semibold text-success">Confirmée manuellement</span>}
               </>
             )}
           </div>
@@ -129,29 +135,34 @@ export default async function OperationPage({ params }: PageProps<"/operations/[
       )}
 
       {(op.scope === "pdv" && op.type !== "commission_payout") && (
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-          <Mini label="Montant transactionnel" value={op.amount} />
-          <Mini label={op.type === "deposit" ? "Total encaissé" : "Espèces remises"} value={op.cash_amount ?? 0} />
-          <Mini label="Frais client" value={op.fee} />
-          <Mini label={`Commission ${op.commission_credited ? "créditée" : "à percevoir"}`} value={op.commission} />
-        </div>
+        <MetricStrip
+          items={[
+            { label: "Montant transactionnel", value: formatAmount(op.amount) },
+            { label: op.type === "deposit" ? "Total encaissé" : "Espèces remises", value: formatAmount(op.cash_amount ?? 0) },
+            { label: "Frais client", value: formatAmount(op.fee) },
+            { label: `Commission ${op.commission_credited ? "créditée" : "à percevoir"}`, value: formatAmount(op.commission) },
+          ]}
+        />
       )}
 
-      <dl className="divide-y rounded-2xl bg-card ring-1 ring-border">
+      <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_22rem] xl:grid-cols-[minmax(0,1fr)_25rem]">
+      <div className="space-y-5 max-lg:contents">
+      <Panel flush title="Informations" className="max-lg:order-2">
+      <dl className="divide-y">
         {fields
           .filter(([, v]) => v)
           .map(([k, v]) => (
-            <div key={k} className="flex justify-between gap-4 px-4 py-2.5 text-sm">
+            <div key={k} className="flex justify-between gap-4 px-4 py-3 text-sm sm:px-5">
               <dt className="text-muted-foreground">{k}</dt>
               <dd className="text-right font-medium">{v}</dd>
             </div>
           ))}
       </dl>
+      </Panel>
 
       {op.service_id && (
-        <section className="space-y-2">
-          <h2 className="text-sm font-semibold text-muted-foreground uppercase">Référence opérateur et confirmation</h2>
-          <div className="space-y-3 rounded-2xl bg-card p-4 ring-1 ring-border">
+        <Panel title="Référence opérateur et confirmation" className="max-lg:order-3">
+          <div className="space-y-3">
             {refs.length > 0 ? (
               <ol className="space-y-1.5 text-sm">
                 {refs.map((r, i) => (
@@ -183,12 +194,12 @@ export default async function OperationPage({ params }: PageProps<"/operations/[
               </p>
             )}
           </div>
-        </section>
+        </Panel>
       )}
 
       {commitment && (
-        <div className="rounded-2xl bg-card p-4 ring-1 ring-border">
-          <div className="text-sm font-semibold">
+        <div className="panel p-4 max-lg:order-3 sm:p-5">
+          <div className="text-[15px] font-semibold">
             Engagement {commitment.direction === "receivable" ? "à récupérer" : "à rembourser"} · {commitment.person_name}
           </div>
           <div className="mt-2 grid grid-cols-3 gap-2 text-center">
@@ -202,11 +213,10 @@ export default async function OperationPage({ params }: PageProps<"/operations/[
         </div>
       )}
 
-      <section className="space-y-2">
-        <h2 className="text-sm font-semibold text-muted-foreground uppercase">Mouvements de fonds</h2>
-        <ul className="divide-y rounded-2xl bg-card ring-1 ring-border">
+      <Panel flush title="Mouvements de fonds" className="max-lg:order-3">
+        <ul className="divide-y">
           {movements.rows.map((m, i) => (
-            <li key={i} className="flex justify-between gap-3 px-4 py-2.5 text-sm">
+            <li key={i} className="flex justify-between gap-3 px-4 py-3 text-sm sm:px-5">
               <span>
                 <span className="font-medium">{m.wallet_name}</span>{" "}
                 <span className="text-muted-foreground">
@@ -220,18 +230,46 @@ export default async function OperationPage({ params }: PageProps<"/operations/[
             </li>
           ))}
         </ul>
-      </section>
+      </Panel>
+      </div>
 
-      <section className="space-y-2">
-        <h2 className="flex items-center gap-2 text-sm font-semibold text-muted-foreground uppercase">
-          <PenLine className="size-4" /> Signatures
-        </h2>
+      <div className="space-y-5 max-lg:contents">
+      <div className="max-lg:order-1">
+      {partner && can(ctx.role, "partner.manage") && (
+        <Panel title="Compte associé" description="Cette opération suit un mouvement partagé avec un associé.">
+          <Link href={`/associes/${partner.partnership_id}`} className="text-sm font-semibold text-primary hover:underline">Ouvrir le compte</Link>
+        </Panel>
+      )}
+      <OperationActions
+        id={op.id}
+        voided={voided}
+        hasReplacement={Boolean(op.replaced_by_id)}
+        correctHref={correctHref}
+        typeLabel={op.type_label}
+        amountLabel={formatAmount(op.amount)}
+        dateLabel={formatDateTime(op.occurred_at)}
+        defaultSigner={op.person_name ?? op.customer_name ?? ""}
+        templates={templates.rows as { id: string; name: string; receipt_kind: string; format: string }[]}
+        hasService={Boolean(op.service_id)}
+        currentRef={currentRef}
+        confirmed={Boolean(op.confirmed_at)}
+        perms={{
+          reference: can(ctx.role, "op.reference"),
+          confirm: can(ctx.role, "op.confirm"),
+          void: can(ctx.role, "op.void") && (!isPartner || (!voided && !partner?.active)),
+          sign: can(ctx.role, "op.sign"),
+          receipt: can(ctx.role, "receipt.issue"),
+        }}
+      />
+      </div>
+
+      <Panel title="Signatures" icon={PenLine} className="max-lg:order-4">
         {signatures.rows.length === 0 ? (
           <p className="text-sm text-muted-foreground">Aucune signature.</p>
         ) : (
-          <div className="grid gap-3 sm:grid-cols-2">
+          <div className="grid gap-3">
             {signatures.rows.map((s) => (
-              <figure key={s.id} className="rounded-2xl bg-card p-3 ring-1 ring-border">
+              <figure key={s.id} className="rounded-xl bg-white p-3 text-[#56657e] ring-1 ring-border">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img src={`/api/documents/${s.document_id}`} alt={`Signature de ${s.signer_name}`} className="h-28 w-full object-contain" />
                 <figcaption className="mt-2 text-xs text-muted-foreground">
@@ -244,13 +282,10 @@ export default async function OperationPage({ params }: PageProps<"/operations/[
             ))}
           </div>
         )}
-      </section>
+      </Panel>
 
       {docs.rows.length > 0 && (
-        <section className="space-y-2">
-          <h2 className="flex items-center gap-2 text-sm font-semibold text-muted-foreground uppercase">
-            <Paperclip className="size-4" /> Justificatifs
-          </h2>
+        <Panel title="Justificatifs" icon={Paperclip} className="max-lg:order-4">
           <ul className="space-y-1">
             {docs.rows.map((d) => (
               <li key={d.id}>
@@ -261,20 +296,17 @@ export default async function OperationPage({ params }: PageProps<"/operations/[
               </li>
             ))}
           </ul>
-        </section>
+        </Panel>
       )}
 
-      <section className="space-y-2">
-        <h2 className="flex items-center gap-2 text-sm font-semibold text-muted-foreground uppercase">
-          <ReceiptText className="size-4" /> Reçus émis (versions originales conservées)
-        </h2>
+      <Panel flush title="Reçus émis" description="Les versions originales sont conservées" icon={ReceiptText} className="max-lg:order-4">
         {receipts.rows.length === 0 ? (
-          <p className="text-sm text-muted-foreground">Aucun reçu émis.</p>
+          <p className="px-4 py-5 text-sm text-muted-foreground sm:px-5">Aucun reçu émis.</p>
         ) : (
-          <ul className="divide-y rounded-2xl bg-card ring-1 ring-border">
+          <ul className="divide-y">
             {receipts.rows.map((r, i) => (
               <li key={r.id}>
-                <Link href={`/recu/${r.id}`} className="flex items-center justify-between px-4 py-2.5 text-sm hover:bg-muted/50">
+                <Link href={`/recu/${r.id}`} className="flex items-center justify-between gap-3 px-4 py-3 text-sm sm:px-5 hover:bg-muted/50">
                   <span>
                     <span className="font-semibold">{r.number}</span>{" "}
                     {i === 0 ? (
@@ -293,37 +325,17 @@ export default async function OperationPage({ params }: PageProps<"/operations/[
             ))}
           </ul>
         )}
-      </section>
-
-      <OperationActions
-        id={op.id}
-        voided={voided}
-        hasReplacement={Boolean(op.replaced_by_id)}
-        correctHref={correctHref}
-        typeLabel={op.type_label}
-        amountLabel={formatAmount(op.amount)}
-        dateLabel={formatDateTime(op.occurred_at)}
-        defaultSigner={op.person_name ?? op.customer_name ?? ""}
-        templates={templates.rows as { id: string; name: string; receipt_kind: string; format: string }[]}
-        hasService={Boolean(op.service_id)}
-        currentRef={currentRef}
-        confirmed={Boolean(op.confirmed_at)}
-        perms={{
-          reference: can(ctx.role, "op.reference"),
-          confirm: can(ctx.role, "op.confirm"),
-          void: can(ctx.role, "op.void"),
-          sign: can(ctx.role, "op.sign"),
-          receipt: can(ctx.role, "receipt.issue"),
-        }}
-      />
+      </Panel>
+      </div>
+      </div>
     </div>
   );
 }
 
 function Mini({ label, value }: { label: string; value: number }) {
   return (
-    <div className="rounded-xl bg-card p-3 ring-1 ring-border">
-      <div className="text-[11px] text-muted-foreground">{label}</div>
+    <div className="min-w-0 rounded-xl bg-muted p-3">
+      <div className="text-xs text-muted-foreground">{label}</div>
       <div className="amount font-bold">{formatAmount(value)}</div>
     </div>
   );

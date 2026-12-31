@@ -28,12 +28,12 @@ export function SettingsClient({ businessName, services, wallets, rules }: { bus
   const [svc, setSvc] = useState({ name: "", color: "#2563eb", settlement: "periodic" });
   const [wal, setWal] = useState({ name: "", kind: "electronic", scope: "personal" });
   const [rule, setRule] = useState({ serviceId: services[0]?.id ?? "", operation: "deposit", kind: "commission", min: "0", max: "", mode: "fixed", value: "" });
-  const sel = "h-11 rounded-lg border bg-card px-3 text-sm";
+  const sel = "field";
 
   return (
-    <>
-      <section className="space-y-3 rounded-2xl bg-card p-4 ring-1 ring-border">
-        <h2 className="font-semibold">Établissement</h2>
+    <div className="grid items-start gap-5 xl:grid-cols-2">
+      <section className="panel min-w-0 xl:col-span-2 space-y-3 p-4 sm:p-5">
+        <h2 className="text-[15px] font-semibold">Établissement</h2>
         <div className="flex gap-2">
           <Input value={bn} onChange={(e) => setBn(e.target.value)} className="h-11" />
           <Button disabled={pending} className="h-11" onClick={() => run(() => updateBusinessName(bn))}>
@@ -43,37 +43,38 @@ export function SettingsClient({ businessName, services, wallets, rules }: { bus
         <p className="text-xs text-muted-foreground">Le nom affiché sur les reçus se règle dans chaque modèle de reçu.</p>
       </section>
 
-      <section className="space-y-3 rounded-2xl bg-card p-4 ring-1 ring-border">
-        <h2 className="font-semibold">Services PDV</h2>
+      <section className="panel min-w-0 space-y-3 p-4 sm:p-5">
+        <h2 className="text-[15px] font-semibold">Opérateurs</h2>
         <ul className="divide-y rounded-xl ring-1 ring-border">
           {services.map((s) => (
-            <li key={s.id} className="flex flex-wrap items-center justify-between gap-2 px-3 py-2">
-              <span className="flex items-center gap-2 font-medium">
-                <input type="color" defaultValue={s.color} onBlur={(e) => e.target.value !== s.color && run(() => updateService(s.id, { color: e.target.value }))} className="h-7 w-8 rounded" />
-                {s.name}
+            <li key={s.id} className="flex items-center justify-between gap-2 px-3 py-2 max-sm:flex-col max-sm:items-stretch">
+              <span className="flex min-w-0 items-center gap-2.5 text-[15px] font-medium">
+                <input type="color" defaultValue={s.color} onBlur={(e) => e.target.value !== s.color && run(() => updateService(s.id, { color: e.target.value }))} aria-label={`Couleur de ${s.name}`} className="size-8 cursor-pointer rounded-lg" />
+                <span className="truncate">{s.name}</span>
                 {!s.active && <span className="text-xs text-muted-foreground">(désactivé)</span>}
               </span>
-              <span className="flex items-center gap-2">
+              <span className="flex shrink-0 items-center gap-2">
                 <select
+                  aria-label={`Versement des commissions ${s.name}`}
                   value={s.commission_settlement}
                   onChange={(e) => run(() => updateService(s.id, { settlement: e.target.value }))}
-                  className="h-9 rounded-lg border bg-card px-2 text-sm"
+                  className="field h-10 w-auto text-sm max-sm:flex-1"
                 >
-                  <option value="periodic">Commission versée plus tard</option>
-                  <option value="instant">Commission créditée à chaque opération</option>
+                  <option value="periodic">Commission différée</option>
+                  <option value="instant">Commission immédiate</option>
                 </select>
-                <Button variant="outline" size="sm" disabled={pending} onClick={() => run(() => updateService(s.id, { active: !s.active }))}>
+                <Button variant="outline" size="sm" className="h-10 px-3" disabled={pending} onClick={() => run(() => updateService(s.id, { active: !s.active }))}>
                   {s.active ? "Désactiver" : "Activer"}
                 </Button>
               </span>
             </li>
           ))}
         </ul>
-        <div className="grid gap-2 sm:grid-cols-[1fr_auto_auto_auto]">
-          <Input placeholder="Nouveau service (ex. Moov Money)" value={svc.name} onChange={(e) => setSvc({ ...svc, name: e.target.value })} className="h-11" />
-          <input type="color" value={svc.color} onChange={(e) => setSvc({ ...svc, color: e.target.value })} className="h-11 w-14 rounded border" />
+        <div className="grid gap-2 sm:grid-cols-2 [&>:first-child]:sm:col-span-2 [&>:last-child]:sm:col-span-2">
+          <Input placeholder="Nouvel opérateur (ex. Moov Money)" value={svc.name} onChange={(e) => setSvc({ ...svc, name: e.target.value })} className="h-11" />
+          <input type="color" aria-label="Couleur du nouvel opérateur" value={svc.color} onChange={(e) => setSvc({ ...svc, color: e.target.value })} className="field cursor-pointer p-1.5" />
           <select value={svc.settlement} onChange={(e) => setSvc({ ...svc, settlement: e.target.value })} className={sel}>
-            <option value="periodic">Commission versée plus tard</option>
+            <option value="periodic">Commission différée</option>
             <option value="instant">Commission immédiate</option>
           </select>
           <Button
@@ -84,7 +85,7 @@ export function SettingsClient({ businessName, services, wallets, rules }: { bus
                 const r = await addService(svc);
                 if (r.ok) setSvc({ ...svc, name: "" });
                 return r;
-              }, "Service ajouté avec son portefeuille PDV")
+              }, "Opérateur ajouté avec sa puce")
             }
           >
             Ajouter
@@ -92,26 +93,28 @@ export function SettingsClient({ businessName, services, wallets, rules }: { bus
         </div>
       </section>
 
-      <section className="space-y-3 rounded-2xl bg-card p-4 ring-1 ring-border">
-        <h2 className="font-semibold">Portefeuilles</h2>
+      <section className="panel min-w-0 space-y-3 p-4 sm:p-5">
+        <h2 className="text-[15px] font-semibold">Caisses et puces</h2>
         <ul className="divide-y rounded-xl ring-1 ring-border">
           {wallets.map((w) => (
-            <li key={w.id} className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 text-sm">
-              <span>
-                <span className="font-medium">{w.name}</span>{" "}
-                <span className="text-muted-foreground">
-                  · {w.kind === "cash" ? "Espèces" : "Électronique"} · {w.scope === "pdv" ? "PDV" : "Personnel"}
+            <li key={w.id} className="flex items-center justify-between gap-3 px-3 py-2.5">
+              <span className="min-w-0">
+                <span className="block truncate text-[15px] font-medium">{w.name}</span>
+                <span className="block text-xs text-muted-foreground">
+                  {w.kind === "cash" ? "Espèces" : "Électronique"} · {w.scope === "pdv" ? "Point de vente" : "Gestion"}
                   {!w.active ? " · désactivé" : ""}
                 </span>
               </span>
-              <span className="flex items-center gap-3">
-                <span className={`amount font-bold ${w.balance < 0 ? "text-danger" : ""}`}>{formatAmount(w.balance)}</span>
-                <label className="flex items-center gap-1 text-xs">
-                  <input type="checkbox" checked={w.allow_negative} onChange={(e) => run(() => updateWallet(w.id, { allowNegative: e.target.checked }))} />
-                  Découvert autorisé
-                </label>
+              <span className="flex shrink-0 items-center gap-2">
+                <span className="text-right">
+                  <span className={`amount block font-semibold ${w.balance < 0 ? "text-danger" : ""}`}>{formatAmount(w.balance)}</span>
+                  <label className="inline-flex min-h-6 items-center gap-1.5 text-xs text-muted-foreground">
+                    <input type="checkbox" className="accent-[var(--primary)]" checked={w.allow_negative} onChange={(e) => run(() => updateWallet(w.id, { allowNegative: e.target.checked }))} />
+                    Découvert autorisé
+                  </label>
+                </span>
                 {!(w.scope === "pdv" && w.kind === "electronic") && (
-                  <Button variant="ghost" size="sm" disabled={pending} onClick={() => run(() => updateWallet(w.id, { active: !w.active }))}>
+                  <Button variant="outline" size="sm" className="h-9" disabled={pending} onClick={() => run(() => updateWallet(w.id, { active: !w.active }))}>
                     {w.active ? "Désactiver" : "Activer"}
                   </Button>
                 )}
@@ -119,8 +122,8 @@ export function SettingsClient({ businessName, services, wallets, rules }: { bus
             </li>
           ))}
         </ul>
-        <div className="grid gap-2 sm:grid-cols-[1fr_auto_auto_auto]">
-          <Input placeholder="Nouveau portefeuille (ex. Mon compte Wave)" value={wal.name} onChange={(e) => setWal({ ...wal, name: e.target.value })} className="h-11" />
+        <div className="grid gap-2 sm:grid-cols-2 [&>:first-child]:sm:col-span-2 [&>:last-child]:sm:col-span-2">
+          <Input placeholder="Nouvelle caisse ou compte (ex. Mon compte Wave)" value={wal.name} onChange={(e) => setWal({ ...wal, name: e.target.value })} className="h-11" />
           <select value={wal.kind} onChange={(e) => setWal({ ...wal, kind: e.target.value })} className={sel}>
             <option value="electronic">Électronique</option>
             <option value="cash">Espèces</option>
@@ -137,7 +140,7 @@ export function SettingsClient({ businessName, services, wallets, rules }: { bus
                 const r = await addWallet(wal);
                 if (r.ok) setWal({ ...wal, name: "" });
                 return r;
-              }, "Portefeuille ajouté")
+              }, "Caisse ajoutée")
             }
           >
             Ajouter
@@ -145,9 +148,9 @@ export function SettingsClient({ businessName, services, wallets, rules }: { bus
         </div>
       </section>
 
-      <section className="space-y-3 rounded-2xl bg-card p-4 ring-1 ring-border">
+      <section className="panel min-w-0 xl:col-span-2 space-y-3 p-4 sm:p-5">
         <div>
-          <h2 className="font-semibold">Grille tarifaire (frais et commissions par tranche)</h2>
+          <h2 className="text-[15px] font-semibold">Grille tarifaire (frais et commissions par tranche)</h2>
           <p className="text-xs text-muted-foreground">
             Pré-remplit les frais client et la commission lors de la saisie (toujours modifiables). Saisissez vos propres barèmes : aucun tarif n&apos;est inventé.
           </p>
@@ -174,7 +177,7 @@ export function SettingsClient({ businessName, services, wallets, rules }: { bus
             </div>
           );
         })}
-        <div className="grid gap-2 sm:grid-cols-4 lg:grid-cols-8">
+        <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 2xl:grid-cols-8">
           <select value={rule.serviceId} onChange={(e) => setRule({ ...rule, serviceId: e.target.value })} className={sel}>
             {services.map((s) => (
               <option key={s.id} value={s.id}>
@@ -223,6 +226,6 @@ export function SettingsClient({ businessName, services, wallets, rules }: { bus
           </Button>
         </div>
       </section>
-    </>
+    </div>
   );
 }

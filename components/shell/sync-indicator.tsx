@@ -45,22 +45,22 @@ export function SyncIndicator({ compact = false, className }: { compact?: boolea
         title={detail}
         aria-label={`${label}. ${detail}`}
         className={cn(
-          "inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold ring-1",
-          tone === "ok" && "bg-emerald-500/15 text-emerald-100 ring-emerald-300/30",
-          tone === "pending" && "bg-blue-500/20 text-blue-50 ring-blue-300/30",
-          tone === "off" && "bg-white/10 text-white ring-white/25",
-          tone === "warn" && "bg-amber-400/20 text-amber-50 ring-amber-300/40",
+          "inline-flex items-center gap-1.5 rounded-full min-h-8 px-2.5 py-1 text-xs font-semibold ring-1",
+          tone === "ok" && "bg-success-soft text-success ring-success/20",
+          tone === "pending" && "bg-accent text-primary ring-primary/20",
+          tone === "off" && "bg-muted text-foreground ring-border",
+          tone === "warn" && "bg-warning-soft text-warning ring-warning/25",
         )}
       >
         <Icon className={cn("size-3.5", s.syncing && "animate-spin")} />
-        {!compact || tone !== "ok" ? <span className="whitespace-nowrap">{label}</span> : <span className="sr-only">{label}</span>}
+        <span className={cn("whitespace-nowrap", compact && (tone === "ok" ? "max-lg:sr-only" : "max-sm:sr-only"))}>{label}</span>
       </Link>
       {!compact && (
         <button
           type="button"
           onClick={() => void syncNow("manual")}
           disabled={s.syncing}
-          className="grid size-7 place-items-center rounded-full text-white/80 hover:bg-white/10 disabled:opacity-50"
+          className="grid size-7 place-items-center rounded-full text-muted-foreground hover:bg-muted disabled:opacity-50"
           title="Synchroniser maintenant"
           aria-label="Synchroniser maintenant"
         >

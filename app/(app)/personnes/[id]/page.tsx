@@ -1,3 +1,4 @@
+import { MetricStrip, PageHeader, Panel } from "@/components/shell/page";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { HandHeart, Undo2, HandCoins, Banknote } from "lucide-react";
@@ -39,26 +40,18 @@ export default async function PersonPage({ params }: PageProps<"/personnes/[id]"
   const toRepay = open.filter((c) => c.direction === "payable").reduce((s, c) => s + c.remaining, 0);
 
   return (
-    <div className="mx-auto max-w-4xl space-y-5">
-      <div>
-        <Link href="/personnes" className="text-sm text-primary">
-          ← Personnes
-        </Link>
-        <h1 className="mt-1 text-2xl font-bold tracking-tight">
-          {p.name} {p.archived && <span className="text-sm font-normal text-muted-foreground">(archivée)</span>}
-        </h1>
-        {p.phone && <div className="text-sm text-muted-foreground">{p.phone}</div>}
-      </div>
+    <div className="space-y-5">
+      <PageHeader back={{ href: "/personnes", label: "Personnes" }} title={p.archived ? `${p.name} (archivée)` : p.name} description={p.phone ?? undefined} />
 
-      <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
-        <Box label="Solde à récupérer" value={toCollect} tone="text-success" />
-        <Box label="Solde à rembourser" value={toRepay} tone="text-danger" />
-        <Box label="Sommes avancées" value={advanced} />
-        <Box label="Remboursements reçus" value={repaidToMe} />
-        <Box label="Sommes reçues" value={received} />
-        <Box label="Sommes remises" value={given} />
-        <Box label="Remboursements effectués" value={repaidByMe} />
-      </div>
+      <MetricStrip
+        items={[
+          { label: "À récupérer", value: formatAmount(toCollect), tone: "positive" },
+          { label: "À rembourser", value: formatAmount(toRepay), tone: toRepay > 0 ? "negative" : "default" },
+          { label: "Sommes avancées", value: formatAmount(advanced), hint: `Remboursé : ${formatAmount(repaidToMe)}` },
+          { label: "Sommes reçues", value: formatAmount(received), hint: `Remboursé : ${formatAmount(repaidByMe)}` },
+          { label: "Sommes remises", value: formatAmount(given) },
+        ]}
+      />
 
       <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
         <Action href={`/caisse?op=advance&person=${p.id}`} icon={HandHeart} label="Avance" />
@@ -67,8 +60,9 @@ export default async function PersonPage({ params }: PageProps<"/personnes/[id]"
         <Action href={`/caisse?op=repayment`} icon={Undo2} label="Remboursement" />
       </div>
 
-      <section className="space-y-2">
-        <h2 className="text-sm font-semibold text-muted-foreground uppercase">Engagements</h2>
+      <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_22rem] xl:grid-cols-[minmax(0,1fr)_25rem]">
+      <div className="min-w-0 space-y-5">
+      <Panel title="Engagements">
         {commitments.length === 0 ? (
           <p className="text-sm text-muted-foreground">Aucun engagement.</p>
         ) : (
@@ -77,7 +71,7 @@ export default async function PersonPage({ params }: PageProps<"/personnes/[id]"
               const pct = c.principal > 0 ? Math.round((c.repaid / c.principal) * 100) : 0;
               const voided = c.origin_status !== "validated";
               return (
-                <li key={c.id} className={`rounded-2xl bg-card p-4 ring-1 ring-border ${voided ? "opacity-50" : ""}`}>
+                <li key={c.id} className={`rounded-xl p-4 ring-1 ring-border ${voided ? "opacity-50" : ""}`}>
                   <div className="flex flex-wrap items-start justify-between gap-2">
                     <div>
                       <div className="font-semibold">
@@ -106,7 +100,7 @@ export default async function PersonPage({ params }: PageProps<"/personnes/[id]"
                   {!voided && c.remaining > 0 && (
                     <Link
                       href={`/caisse?op=repayment&commitment=${c.id}`}
-                      className="mt-3 inline-flex h-10 items-center rounded-lg bg-navy px-4 text-sm font-semibold text-white"
+                      className="mt-3 inline-flex h-10 items-center rounded-xl bg-primary px-4 text-sm font-semibold text-white"
                     >
                       Enregistrer un remboursement
                     </Link>
@@ -116,33 +110,25 @@ export default async function PersonPage({ params }: PageProps<"/personnes/[id]"
             })}
           </ul>
         )}
-      </section>
+      </Panel>
 
-      <section className="space-y-2">
-        <h2 className="text-sm font-semibold text-muted-foreground uppercase">Historique</h2>
-        <OperationList items={history.items} />
-      </section>
+      <Panel flush title="Historique">
+        <OperationList compact items={history.items} />
+      </Panel>
+      </div>
 
-      <section className="space-y-2 rounded-2xl bg-card p-4 ring-1 ring-border">
-        <h2 className="font-semibold">Fiche</h2>
+      <Panel title="Fiche">
         <PersonEditForm id={p.id} name={p.name} phone={p.phone} notes={p.notes} archived={p.archived} />
-      </section>
+      </Panel>
+      </div>
     </div>
   );
 }
 
-function Box({ label, value, tone }: { label: string; value: number; tone?: string }) {
-  return (
-    <div className="rounded-2xl bg-card p-3 ring-1 ring-border">
-      <div className="text-xs text-muted-foreground">{label}</div>
-      <div className={`amount text-lg font-bold ${tone ?? ""}`}>{formatAmount(value)}</div>
-    </div>
-  );
-}
 function Action({ href, icon: Icon, label }: { href: string; icon: typeof Undo2; label: string }) {
   return (
-    <Link href={href} className="flex h-14 items-center justify-center gap-2 rounded-xl bg-card font-semibold ring-1 ring-border hover:bg-accent">
-      <Icon className="size-5" /> {label}
+    <Link href={href} className="panel flex min-h-14 items-center justify-center gap-2 px-2 text-center text-sm font-semibold hover:bg-accent sm:text-[15px]">
+      <Icon className="size-5 shrink-0 text-primary" /> {label}
     </Link>
   );
 }

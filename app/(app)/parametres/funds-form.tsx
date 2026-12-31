@@ -72,7 +72,7 @@ export function FundsForm({
     });
   }
 
-  const sel = "h-11 w-full rounded-lg border bg-card px-3";
+  const sel = "field h-12";
   return (
     <div className="space-y-3">
       {correction && (
@@ -80,20 +80,20 @@ export function FundsForm({
           Correction de <strong>{correction.reference}</strong> (annulée).
         </div>
       )}
-      <div className="inline-flex rounded-xl bg-muted p-1">
+      <div className="flex w-full rounded-xl bg-muted p-1 sm:w-fit">
         {(
           [
-            ["opening", "Solde d'ouverture"],
-            ["transfer", "Transfert / approvisionnement"],
+            ["opening", "Ouverture"],
+            ["transfer", "Transfert"],
             ["adjustment", "Ajustement"],
           ] as const
         ).map(([k, l]) => (
-          <button key={k} type="button" onClick={() => setKind(k)} className={cn("rounded-lg px-3 py-2 text-sm font-medium", kind === k && "bg-card shadow-sm")}>
+          <button key={k} type="button" onClick={() => setKind(k)} className={cn("min-h-10 flex-1 rounded-lg px-2 text-sm font-medium text-muted-foreground sm:px-4 sm:whitespace-nowrap", kind === k && "bg-card font-semibold text-foreground shadow-sm")}>
             {l}
           </button>
         ))}
       </div>
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
         <div className="space-y-1">
           <Label>{kind === "transfer" ? "Depuis" : "Portefeuille"}</Label>
           <select value={walletId} onChange={(e) => setWalletId(e.target.value)} className={sel}>
@@ -137,7 +137,7 @@ export function FundsForm({
         <p className="text-xs text-warning">Transfert entre PDV et personnel : il est tracé comme mouvement interne (ni revenu ni dépense).</p>
       )}
       {confirmLabel ? (
-        <div className="flex flex-wrap items-center gap-2 rounded-xl bg-accent p-3 ring-1 ring-blue-100">
+        <div className="flex flex-wrap items-center gap-2 rounded-xl bg-accent p-3 ">
           <span className="text-sm">
             Confirmer : <strong>{confirmLabel}</strong> ?
           </span>
@@ -149,7 +149,7 @@ export function FundsForm({
           </Button>
         </div>
       ) : (
-        <Button onClick={() => submit()} disabled={pending} className="h-12">
+        <Button onClick={() => submit()} disabled={pending} className="h-12 w-full px-6 sm:w-auto">
           Enregistrer
         </Button>
       )}

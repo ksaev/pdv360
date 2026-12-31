@@ -22,7 +22,9 @@ export type OpType =
   | "transfer_for_other"
   | "transfer"
   | "opening"
-  | "adjustment";
+  | "adjustment"
+  | "partner_in"
+  | "partner_out";
 
 export const PDV_TYPES: OpType[] = ["deposit", "withdrawal", "commission_payout"];
 export const PERSONAL_TYPES: OpType[] = [
@@ -33,7 +35,7 @@ export const PERSONAL_TYPES: OpType[] = [
   "repayment",
   "transfer_for_other",
 ];
-export const INTERNAL_TYPES: OpType[] = ["transfer", "opening", "adjustment"];
+export const INTERNAL_TYPES: OpType[] = ["transfer", "opening", "adjustment", "partner_in", "partner_out"];
 
 export const TYPE_LABELS: Record<OpType, string> = {
   deposit: "Dépôt",
@@ -48,6 +50,8 @@ export const TYPE_LABELS: Record<OpType, string> = {
   transfer: "Transfert entre portefeuilles",
   opening: "Solde d'ouverture",
   adjustment: "Ajustement / écart",
+  partner_in: "Reçu d'un associé",
+  partner_out: "Versé à un associé",
 };
 
 export function scopeOf(type: OpType): "pdv" | "personal" | "internal" {
@@ -76,7 +80,8 @@ export type MovementInput =
     }
   | { type: "repayment"; amount: number; walletId: string; direction: "receivable" | "payable" }
   | { type: "transfer"; amount: number; fromWalletId: string; toWalletId: string }
-  | { type: "opening" | "adjustment"; amount: number; walletId: string; sign: 1 | -1 };
+  | { type: "opening" | "adjustment"; amount: number; walletId: string; sign: 1 | -1 }
+  | { type: "partner_in" | "partner_out"; amount: number; walletId: string };
 
 export class BusinessError extends Error {
   constructor(message: string) {
@@ -188,6 +193,20 @@ export function computeMovements(input: MovementInput): ComputedOperation {
         movements: [
           { walletId: input.fromWalletId, amount: -input.amount, label: "Transfert sortant" },
           { walletId: input.toWalletId, amount: input.amount, label: "Transfert entrant" },
+        ],
+        cashAmount: null,
+        revenue: 0,
+      };
+    // Fonds d'un associé : ni revenu ni dépense, la contrepartie est suivie dans le compte associé.
+    case "partner_in":
+    case "partner_out":
+      return {
+        movements: [
+          {
+            walletId: input.walletId,
+            amount: input.type === "partner_in" ? input.amount : -input.amount,
+            label: input.type === "partner_in" ? "Fonds reçus d'un associé" : "Fonds versés à un associé",
+          },
         ],
         cashAmount: null,
         revenue: 0,

@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
-import { RefreshCw, Wifi, WifiOff, Smartphone } from "lucide-react";
+import { RefreshCw, Smartphone } from "lucide-react";
+import { MetricStrip, Panel } from "@/components/shell/page";
 import { OutboxList } from "@/components/offline/outbox-list";
 import { syncNow, useSyncState } from "@/lib/offline/sync";
 import { deviceId } from "@/lib/offline/store";
@@ -10,22 +11,16 @@ export function SyncPanel() {
   const s = useSyncState();
   const [dev, setDev] = useState<string>("");
   useEffect(() => void deviceId().then(setDev), []);
-  const cards = [
-    { label: "Connexion", value: s.online ? "En ligne" : "Hors connexion", icon: s.online ? Wifi : WifiOff, tone: s.online ? "text-success" : "text-warning" },
-    { label: "En attente", value: String(s.pending), icon: RefreshCw, tone: s.pending ? "text-primary" : "" },
-    { label: "À vérifier", value: String(s.conflicts), icon: RefreshCw, tone: s.conflicts ? "text-warning" : "" },
-    { label: "Dernière synchronisation", value: s.lastSync ? new Date(s.lastSync).toLocaleString("fr-FR", { dateStyle: "short", timeStyle: "medium" }) : "jamais", icon: RefreshCw, tone: "" },
-  ];
   return (
     <div className="space-y-5">
-      <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
-        {cards.map((c) => (
-          <div key={c.label} className="rounded-2xl bg-card p-4 ring-1 ring-border">
-            <div className="text-xs text-muted-foreground">{c.label}</div>
-            <div className={cn("mt-1 text-lg font-bold", c.tone)}>{c.value}</div>
-          </div>
-        ))}
-      </div>
+      <MetricStrip
+        items={[
+          { label: "Connexion", value: s.online ? "En ligne" : "Hors connexion", tone: s.online ? "positive" : "warning" },
+          { label: "En attente", value: s.pending },
+          { label: "À vérifier", value: s.conflicts, tone: s.conflicts ? "warning" : "default" },
+          { label: "Dernier envoi", value: s.lastSync ? new Date(s.lastSync).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" }) : "Jamais", hint: s.lastSync ? new Date(s.lastSync).toLocaleDateString("fr-FR") : undefined },
+        ]}
+      />
       {s.lastError && <div className="rounded-xl bg-warning-soft px-4 py-3 text-sm text-warning">{s.lastError}</div>}
       {s.sessionExpired && (
         <div className="rounded-xl bg-warning-soft px-4 py-3 text-sm text-warning">
@@ -37,7 +32,7 @@ export function SyncPanel() {
           type="button"
           onClick={() => void syncNow("manual")}
           disabled={s.syncing}
-          className="inline-flex h-12 items-center gap-2 rounded-xl bg-primary px-5 font-semibold text-white disabled:opacity-60"
+          className="inline-flex h-12 items-center gap-2 justify-center rounded-xl bg-primary px-5 font-semibold max-sm:w-full text-white disabled:opacity-60"
         >
           <RefreshCw className={cn("size-5", s.syncing && "animate-spin")} /> Synchroniser maintenant
         </button>
@@ -45,11 +40,13 @@ export function SyncPanel() {
           <Smartphone className="size-3.5" /> Appareil {dev ? dev.slice(-12) : "…"}
         </span>
       </div>
-      <p className="text-sm text-muted-foreground">
+      <p className="max-w-[75ch] text-sm text-muted-foreground">
         « À vérifier » : le serveur a refusé l&apos;opération (solde insuffisant, référence déjà utilisée, droits…). Rien n&apos;est corrigé automatiquement :
         corrigez la cause puis « Réessayer », ou abandonnez explicitement la saisie.
       </p>
-      <OutboxList limit={200} />
+      <Panel flush title="Saisies de cet appareil">
+        <OutboxList limit={200} />
+      </Panel>
     </div>
   );
 }

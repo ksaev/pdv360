@@ -68,9 +68,9 @@ export function PosManager({ items }: { items: Pos[] }) {
 
   return (
     <div className="space-y-3">
-      <ul className="divide-y rounded-2xl bg-card ring-1 ring-border">
+      <ul className="grid gap-4 xl:grid-cols-2">
         {items.map((p) => (
-          <li key={p.id} className="space-y-3 p-4">
+          <li key={p.id} className="panel space-y-3 p-4 sm:p-5">
             <div className="flex flex-wrap items-center gap-3">
               <div className="grid size-10 place-items-center rounded-xl bg-accent text-primary">
                 <Store className="size-5" />
@@ -98,11 +98,11 @@ export function PosManager({ items }: { items: Pos[] }) {
       {editing === "new" ? (
         form
       ) : (
-        <Button className="h-12 w-full" onClick={() => open()}>
+        <Button className="h-12 px-5 max-sm:w-full" onClick={() => open()}>
           <Plus /> Ajouter un point de vente
         </Button>
       )}
-      <p className="text-xs text-muted-foreground">
+      <p className="max-w-[75ch] text-xs text-muted-foreground">
         Un point de vente ne se supprime jamais : il se désactive (ses opérations restent dans l&apos;historique). Pour le désactiver, ses caisses doivent être vides
         et aucun agent ne doit y être affecté.
       </p>

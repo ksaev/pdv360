@@ -1,3 +1,5 @@
+import Link from "next/link";
+import { PageHeader } from "@/components/shell/page";
 import { requireContext } from "@/lib/tenancy/context";
 import { db, getServices, getTariffRules, walletBalances } from "@/lib/data";
 import { pendingCommissions } from "@/lib/ledger/queries";
@@ -35,11 +37,15 @@ export default async function PdvPage({ searchParams }: PageProps<"/pdv">) {
     : { op, serviceId: sp.service };
 
   return (
-    <div className="mx-auto max-w-3xl space-y-5">
-      <div>
-        <h1 className="text-2xl font-bold tracking-tight">Dépôt / retrait détaillé</h1>
-        <p className="text-sm text-muted-foreground">{ctx.posName} · saisie détaillée (client, référence, signature). Pour aller vite : <a href="/express" className="font-semibold text-primary">PDV Express</a>.</p>
-      </div>
+    <div className="space-y-5">
+      <PageHeader
+        title="Dépôt ou retrait détaillé"
+        description={
+          <>
+            {ctx.posName} · avec client, référence et signature. Pour aller plus vite : <Link href="/express" className="font-semibold text-primary hover:underline">PDV Express</Link>.
+          </>
+        }
+      />
       <PdvForm
         key={defaults.replacesId ?? op}
         services={services}

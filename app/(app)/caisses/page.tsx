@@ -6,7 +6,7 @@ import { db, walletBalances } from "@/lib/data";
 import { loadCorrection } from "@/lib/correction";
 import { formatAmount } from "@/lib/domain/money";
 import { PosScope } from "@/components/pos-scope";
-import { PageHelp } from "@/components/help/page-help";
+import { EmptyState, PageHeader, Panel } from "@/components/shell/page";
 import { FundsForm } from "../parametres/funds-form";
 import type { WalletBalance } from "@/lib/ledger/queries";
 
@@ -35,49 +35,44 @@ export default async function CaissesPage({ searchParams }: PageProps<"/caisses"
   const multi = ctx.poses.length > 1;
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-col gap-3 md:flex-row md:items-end md:justify-between">
-        <div>
-          <h1 className="flex items-center gap-2 text-2xl font-bold tracking-tight">
-            Caisses &amp; puces <PageHelp slug="caisses-et-puces" />
-          </h1>
-          <p className="text-sm text-muted-foreground">Soldes calculés à partir des opérations validées. Espèces et électronique ne sont jamais additionnés.</p>
-        </div>
+    <div className="space-y-5">
+      <PageHeader title="Caisses et puces" help="caisses-et-puces" description="Soldes calculés à partir des opérations validées. Espèces et électronique ne sont jamais additionnés.">
         <PosScope current={posId} poses={ctx.poses} allowAll={allowAll} />
-      </div>
+      </PageHeader>
 
       {[...groups.entries()].map(([key, g]) => {
         const cash = g.items.filter((w) => w.kind === "cash");
         const elec = g.items.filter((w) => w.kind === "electronic");
         return (
-          <section key={key} className="space-y-3">
-            <h2 className="text-sm font-semibold tracking-wide text-muted-foreground uppercase">{g.name}</h2>
-            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-              {cash.map((w) => (
-                <WalletCard key={w.id} w={w} icon="cash" />
+          <Panel
+            key={key}
+            flush
+            title={g.name}
+            description={
+              elec.length > 0 && (
+                <>
+                  Espèces <span className="amount font-semibold text-foreground">{formatAmount(cash.reduce((s, w) => s + w.balance, 0))}</span> · Électronique{" "}
+                  <span className="amount font-semibold text-foreground">{formatAmount(elec.reduce((s, w) => s + w.balance, 0))}</span>
+                </>
+              )
+            }
+          >
+            <ul className="grid overflow-hidden [&>*]:shadow-[0_0_0_0.5px_var(--border)] [grid-template-columns:repeat(auto-fit,minmax(min(100%,13.5rem),1fr))]">
+              {[...cash, ...elec].map((w) => (
+                <WalletCell key={w.id} w={w} />
               ))}
-              {elec.map((w) => (
-                <WalletCard key={w.id} w={w} icon="electronic" />
-              ))}
-            </div>
-            {elec.length > 0 && (
-              <p className="text-xs text-muted-foreground">
-                Total électronique {g.name} : <span className="amount font-semibold">{formatAmount(elec.reduce((s, w) => s + w.balance, 0))}</span> · espèces :{" "}
-                <span className="amount font-semibold">{formatAmount(cash.reduce((s, w) => s + w.balance, 0))}</span>
-              </p>
-            )}
-          </section>
+            </ul>
+          </Panel>
         );
       })}
-      {groups.size === 0 && <p className="rounded-2xl bg-card p-6 text-sm ring-1 ring-border">Aucune caisse active.</p>}
+      {groups.size === 0 && <Panel><EmptyState title="Aucune caisse active" /></Panel>}
 
       {funds ? (
-        <section id="fonds" className="space-y-2 rounded-2xl bg-card p-4 ring-1 ring-border">
-          <h2 className="font-semibold">Mouvements de fonds</h2>
-          <p className="text-sm text-muted-foreground">
-            Soldes d&apos;ouverture, approvisionnement (transfert espèces ↔ puce, entre points de vente ou avec la caisse de gestion) et ajustements d&apos;écart avec
-            motif. Ni revenu ni dépense : seuls les soldes concernés bougent.
-          </p>
+        <Panel
+          id="fonds"
+          title="Mouvements de fonds"
+          description="Ouverture, approvisionnement ou ajustement d'écart. Ni revenu ni dépense : seuls les soldes concernés bougent."
+        >
           <FundsForm
             wallets={wallets
               .filter((w) => w.scope === "pdv" || personal)
@@ -97,7 +92,7 @@ export default async function CaissesPage({ searchParams }: PageProps<"/caisses"
                 : null
             }
           />
-        </section>
+        </Panel>
       ) : (
         <p className="text-sm text-muted-foreground">Les soldes d&apos;ouverture, transferts et ajustements sont réservés au propriétaire et aux gérants.</p>
       )}
@@ -110,21 +105,21 @@ export default async function CaissesPage({ searchParams }: PageProps<"/caisses"
   );
 }
 
-function WalletCard({ w, icon }: { w: WalletBalance; icon: "cash" | "electronic" }) {
-  const Icon = icon === "cash" ? Banknote : Smartphone;
+function WalletCell({ w }: { w: WalletBalance }) {
+  const cash = w.kind === "cash";
+  const Icon = cash ? Banknote : Smartphone;
   return (
-    <div className="flex items-center gap-3 rounded-2xl bg-card p-4 shadow-sm ring-1 ring-border">
-      <div
-        className="grid size-11 shrink-0 place-items-center rounded-xl text-white"
-        style={{ background: icon === "cash" ? "var(--navy)" : (w.service_color ?? "#64748b") }}
-      >
-        <Icon className="size-5" />
-      </div>
-      <div className="min-w-0 flex-1">
-        <div className="truncate text-sm font-medium">{w.name}</div>
-        <div className="text-xs text-muted-foreground">{icon === "cash" ? "Espèces" : "Électronique"}</div>
-      </div>
-      <div className={`amount text-lg font-bold ${w.balance < 0 ? "text-danger" : ""}`}>{formatAmount(w.balance)}</div>
-    </div>
+    <li className="flex items-center gap-3 bg-card px-4 py-4 sm:px-5 md:flex-col md:items-start">
+      <span className="flex items-center gap-2.5 max-md:contents">
+        <span className="grid size-10 shrink-0 place-items-center rounded-xl text-white" style={{ background: cash ? "var(--primary)" : (w.service_color ?? "#64748b") }}>
+          <Icon className="size-5" aria-hidden />
+        </span>
+        <span className="min-w-0 max-md:flex-1">
+          <span className="block truncate text-sm font-medium">{w.name}</span>
+          <span className="block text-xs text-muted-foreground">{cash ? "Espèces" : "Électronique"}</span>
+        </span>
+      </span>
+      <span className={`amount text-lg font-bold whitespace-nowrap md:text-xl ${w.balance < 0 ? "text-danger" : ""}`}>{formatAmount(w.balance)}</span>
+    </li>
   );
 }

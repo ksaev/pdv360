@@ -1,3 +1,4 @@
+import { PageHeader } from "@/components/shell/page";
 import { requireContext } from "@/lib/tenancy/context";
 import { db } from "@/lib/db";
 import { PosManager } from "./pos-manager";
@@ -14,13 +15,8 @@ export default async function PosPage() {
     [ctx.orgId],
   );
   return (
-    <div className="mx-auto max-w-3xl space-y-5">
-      <div>
-        <h1 className="text-2xl font-bold tracking-tight">Points de vente</h1>
-        <p className="text-sm text-muted-foreground">
-          Chaque point de vente a sa caisse espèces et une puce par opérateur. Ses opérations, soldes et rapports sont séparés.
-        </p>
-      </div>
+    <div className="space-y-5">
+      <PageHeader title="Points de vente" description="Chaque point de vente a sa caisse, ses puces et ses rapports, séparés des autres." />
       <PosManager
         items={rows as { id: string; name: string; code: string | null; address: string | null; phone: string | null; active: boolean; agents: number; operations: number }[]}
       />

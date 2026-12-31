@@ -46,7 +46,7 @@ export function InstallButton({
   hideManual = false,
 }: {
   className?: string;
-  tone?: "dark" | "light";
+  tone?: "dark" | "light" | "plain";
   label?: string;
   /** Sur la page /installer elle-même : pas de lien vers soi-même quand aucune invite n'est disponible. */
   hideManual?: boolean;
@@ -57,7 +57,9 @@ export function InstallButton({
   const base =
     tone === "dark"
       ? "text-white/85 hover:bg-white/8 hover:text-white"
-      : "bg-primary text-white hover:bg-primary/90 shadow-sm";
+      : tone === "plain"
+        ? "min-h-11 rounded-lg text-foreground hover:bg-muted"
+        : "bg-primary text-white hover:bg-primary/90 shadow-sm";
 
   if (state === "manual")
     return hideManual ? null : (

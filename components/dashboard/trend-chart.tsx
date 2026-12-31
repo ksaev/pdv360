@@ -31,7 +31,7 @@ export function TrendChart({ points }: { points: Point[] }) {
   const meta = METRICS.find((m) => m.key === metric)!;
 
   return (
-    <div className="rounded-2xl bg-card p-4 shadow-sm ring-1 ring-border sm:p-5">
+    <section className="panel flex min-w-0 flex-col p-4 sm:p-5">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <div className="text-[13px] font-medium text-muted-foreground">{meta.title} · {points.length} jours</div>
@@ -47,14 +47,14 @@ export function TrendChart({ points }: { points: Point[] }) {
             )}
           </div>
         </div>
-        <div role="tablist" aria-label="Indicateur" className="flex rounded-xl bg-muted p-1 text-xs font-semibold">
+        <div role="tablist" aria-label="Indicateur" className="flex rounded-xl bg-muted p-1 text-xs font-semibold max-sm:w-full">
           {METRICS.map((m) => (
             <button
               key={m.key}
               role="tab"
               aria-selected={metric === m.key}
               onClick={() => setMetric(m.key)}
-              className={cn("rounded-lg px-3 py-1.5 transition-colors", metric === m.key ? "bg-card text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground")}
+              className={cn("min-h-8 rounded-lg px-3 transition-colors max-sm:flex-1", metric === m.key ? "bg-card text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground")}
             >
               {m.label}
             </button>
@@ -68,12 +68,12 @@ export function TrendChart({ points }: { points: Point[] }) {
         <span className="amount font-semibold">{fmt(metric, values[active])}{total > 0 && <span className="font-normal text-muted-foreground"> · max {fmt(metric, max)}</span>}</span>
       </div>
 
-      <div className="relative mt-2 h-40 sm:h-48" onMouseLeave={() => setHover(null)}>
+      <div className="relative mt-2 min-h-40 flex-1 sm:min-h-48" onMouseLeave={() => setHover(null)}>
         <div className="pointer-events-none absolute inset-x-0 top-0 border-t border-dashed border-border" aria-hidden />
         {!points.some((p) => p.count > 0) && (
           <p className="absolute inset-0 grid place-items-center text-sm text-muted-foreground">Aucune opération sur ces {points.length} jours.</p>
         )}
-        <div className="absolute inset-0 flex items-end gap-[2px] border-b border-border" aria-hidden>
+        <div className="absolute inset-0 flex items-end gap-[3px] sm:gap-1.5 border-b border-border" aria-hidden>
           {points.map((p, i) => {
             const h = (values[i] / max) * 100;
             return (
@@ -84,10 +84,10 @@ export function TrendChart({ points }: { points: Point[] }) {
                 onMouseEnter={() => setHover(i)}
                 onFocus={() => setHover(i)}
                 onClick={() => setHover(i)}
-                className="group flex h-full flex-1 items-end"
+                className="group flex h-full flex-1 items-end justify-center"
               >
                 <span
-                  className={cn("block w-full rounded-t-[4px] bg-primary transition-opacity", hover !== null && hover !== i && "opacity-45")}
+                  className={cn("block w-full max-w-7 rounded-t-[4px] transition-colors", active === i ? "bg-primary" : "bg-primary/35 group-hover:bg-primary/60")}
                   style={{ height: values[i] > 0 ? `max(${h}%, 3px)` : "0px" }}
                 />
               </button>
@@ -95,13 +95,14 @@ export function TrendChart({ points }: { points: Point[] }) {
           })}
         </div>
       </div>
-      <div className="mt-1.5 flex justify-between text-[10px] text-muted-foreground" aria-hidden>
+      <div className="mt-1.5 flex justify-between text-xs text-muted-foreground" aria-hidden>
         <span>{dayLabel(points[0].day, { day: "numeric", month: "short" })}</span>
         <span>{dayLabel(points[half].day, { day: "numeric", month: "short" })}</span>
         <span>Aujourd&apos;hui</span>
       </div>
 
-      <table className="sr-only">
+      <div className="sr-only">
+      <table>
         <caption>{meta.title} par jour</caption>
         <thead>
           <tr><th>Jour</th><th>Revenu</th><th>Opérations</th><th>Volume</th></tr>
@@ -112,6 +113,7 @@ export function TrendChart({ points }: { points: Point[] }) {
           ))}
         </tbody>
       </table>
-    </div>
+      </div>
+    </section>
   );
 }

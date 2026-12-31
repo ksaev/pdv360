@@ -76,7 +76,7 @@ export function OutboxList({
   if (rows.length === 0) return <p className="py-6 text-center text-sm text-muted-foreground">{emptyText}</p>;
 
   return (
-    <ul className="divide-y rounded-2xl bg-card ring-1 ring-border">
+    <ul className="divide-y">
       {rows.map((r) => (
         <li key={r.clientId} className="p-3.5">
           <div className="flex items-start gap-3">

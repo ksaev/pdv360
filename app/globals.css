@@ -61,7 +61,7 @@
 /* PDV 360 — design system (voir docs/CHARTE-GRAPHIQUE.md)
    Bleu nuit #0B1F44 · Bleu électrique #2563EB · Blanc · Gris clair #F3F4F6 · Or discret #C9A34A */
 :root {
-  --background: #f3f4f6;
+  --background: #f6f7f9;
   --foreground: #0b1f44;
   --card: #ffffff;
   --card-foreground: #0b1f44;
@@ -159,6 +159,63 @@
   html {
     @apply font-sans;
   }
+  button:not(:disabled), select:not(:disabled), summary, label:has(input[type="checkbox"]) { cursor: pointer; }
+  :where(a, button, select, summary):focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
+}
+
+/* Cadre standard : une seule définition du rayon, du filet et de l'ombre pour toute l'application */
+@utility panel {
+  background-color: var(--card);
+  border-radius: 0.875rem;
+  box-shadow: 0 0 0 1px var(--border);
+}
+/* Champs natifs (select, date) alignés sur les autres champs */
+@utility field {
+  height: 2.75rem;
+  width: 100%;
+  min-width: 0;
+  border-radius: 0.75rem;
+  border: 1px solid var(--input);
+  background-color: var(--card);
+  padding-inline: 0.75rem;
+  font-size: 0.9375rem;
+  &:focus-visible { outline: none; border-color: var(--primary); box-shadow: 0 0 0 3px color-mix(in oklab, var(--primary) 20%, transparent); }
+}
+select.field {
+  appearance: none;
+  padding-right: 2.25rem;
+  text-overflow: ellipsis;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' stroke='%237b8aa5' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m4 6 4 4 4-4'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 0.75rem center;
+}
+@utility skeleton {
+  border-radius: 1rem;
+  background-color: color-mix(in oklab, var(--muted-foreground) 14%, transparent);
+  @media (prefers-reduced-motion: no-preference) { animation: pulse 1.6s ease-in-out infinite; }
+}
+@utility scrollbar-slim {
+  scrollbar-width: thin;
+  scrollbar-color: var(--input) transparent;
+}
+@utility scrollbar-none { scrollbar-width: none; }
+
+/* Tableaux de données : alignés sur ordinateur, transformés en fiches sur mobile (libellé = data-label) */
+.data-table { width: 100%; font-size: 0.875rem; }
+.data-table th { padding: 0.625rem 1rem; text-align: right; font-size: 0.75rem; font-weight: 600; color: var(--muted-foreground); white-space: nowrap; }
+.data-table td { padding: 0.75rem 1rem; text-align: right; }
+.data-table :is(th, td):first-child, .data-table .text-start { text-align: left; }
+.data-table :is(th, td):first-child { padding-left: 1.25rem; }
+.data-table :is(th, td):last-child { padding-right: 1.25rem; }
+.data-table :is(thead tr, tbody tr:not(:last-child)) { border-bottom: 1px solid var(--border); }
+.data-table tfoot { border-top: 1px solid var(--border); font-weight: 600; background: color-mix(in oklab, var(--muted) 55%, transparent); }
+@media (max-width: 63.99rem) {
+  .data-table, .data-table :is(tbody, tfoot, tr, td) { display: block; width: 100%; }
+  .data-table thead { display: none; }
+  .data-table tr { padding: 0.75rem 1rem; }
+  .data-table td, .data-table .text-start { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; padding: 0.1875rem 0 !important; text-align: right; }
+  .data-table td[data-label]::before { content: attr(data-label); color: var(--muted-foreground); font-weight: 400; text-align: left; }
+  .data-table td:first-child { font-weight: 600; }
 }
 /* Montants : chiffres tabulaires, très lisibles */
 .amount { font-variant-numeric: tabular-nums; letter-spacing: -0.01em; }

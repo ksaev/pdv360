@@ -11,6 +11,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { startTour } from "@/components/tour/guided-tour";
 import { assistantAnswer, searchArticles, type HelpArticle } from "@/lib/help/search";
 import { enqueue, syncNow, useSyncState } from "@/lib/offline/sync";
+import { PageHeader } from "@/components/shell/page";
 import { OutboxList } from "@/components/offline/outbox-list";
 import { replyTicket } from "@/app/actions/help";
 import { cn } from "@/lib/utils";
@@ -57,13 +58,13 @@ function Assistant({ articles, onOpen, onTicket }: { articles: HelpArticle[]; on
   }
   const lastUser = [...msgs].reverse().find((m) => m.role === "user")?.text ?? "";
   return (
-    <section className="rounded-2xl bg-card ring-1 ring-border" aria-labelledby="assistant-title">
+    <section className="panel " aria-labelledby="assistant-title">
       <div className="flex items-center gap-2 border-b px-4 py-3">
         <Bot className="size-5 text-primary" />
         <h2 id="assistant-title" className="font-bold">
           PDV 360 Assistant
         </h2>
-        <span className="ml-auto text-[11px] text-muted-foreground">Répond uniquement à partir de la documentation validée</span>
+        
       </div>
       <div className="max-h-80 space-y-3 overflow-y-auto p-4" aria-live="polite">
         {msgs.length === 0 && (
@@ -124,7 +125,7 @@ function TicketForm({ initialSubject, onSent }: { initialSubject: string; onSent
     }
   }
   return (
-    <form onSubmit={submit} className="space-y-3 rounded-2xl bg-card p-4 ring-1 ring-border" id="ticket">
+    <form onSubmit={submit} className="panel space-y-3 p-4" id="ticket">
       <h2 className="flex items-center gap-2 font-bold">
         <Ticket className="size-5 text-primary" /> Contacter l&apos;assistance
       </h2>
@@ -237,7 +238,7 @@ export function HelpCenter({ articles, tickets, whatsapp }: { articles: HelpArti
         <button type="button" onClick={() => openArticle(null)} className="inline-flex h-10 items-center gap-1.5 text-sm font-semibold text-primary">
           <ArrowLeft className="size-4" /> Centre d&apos;aide
         </button>
-        <div className="rounded-2xl bg-card p-5 ring-1 ring-border md:p-8">
+        <div className="panel p-5 md:p-8">
           <div className="mb-2 inline-flex items-center gap-1.5 text-xs font-semibold tracking-wide text-muted-foreground uppercase">
             <Icon className="size-4" /> {article.category}
           </div>
@@ -269,13 +270,8 @@ export function HelpCenter({ articles, tickets, whatsapp }: { articles: HelpArti
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <h1 className="text-2xl font-bold md:text-3xl">Centre d&apos;aide</h1>
-          <p className="text-sm text-muted-foreground">Guides, questions fréquentes, assistant et contact avec KSTA GROUP — disponible hors connexion.</p>
-        </div>
-        <div className="flex flex-wrap gap-2">
-          <button type="button" onClick={startTour} className="inline-flex h-11 items-center gap-2 rounded-xl px-4 text-sm font-semibold ring-1 ring-border hover:bg-muted">
+      <PageHeader title="Centre d'aide" description="Guides, assistant et contact avec KSTA GROUP. Disponible hors connexion.">
+          <button type="button" onClick={startTour} className="inline-flex h-11 items-center gap-2 rounded-xl bg-card px-4 text-sm font-semibold ring-1 ring-border hover:bg-muted">
             <PlayCircle className="size-4" /> Relancer la visite guidée
           </button>
           {whatsapp && (
@@ -288,8 +284,7 @@ export function HelpCenter({ articles, tickets, whatsapp }: { articles: HelpArti
               <MessageCircle className="size-4" /> WhatsApp
             </a>
           )}
-        </div>
-      </div>
+      </PageHeader>
 
       <div className="relative">
         <Search className="pointer-events-none absolute top-1/2 left-4 size-5 -translate-y-1/2 text-muted-foreground" />
@@ -299,14 +294,14 @@ export function HelpCenter({ articles, tickets, whatsapp }: { articles: HelpArti
       {results ? (
         <section aria-label="Résultats">
           {results.length === 0 ? (
-            <p className="rounded-2xl bg-card p-5 text-sm text-muted-foreground ring-1 ring-border">
+            <p className="panel p-5 text-sm text-muted-foreground">
               Aucun article ne correspond.{" "}
               <button type="button" className="font-semibold text-primary underline" onClick={() => toTicket(q)}>
                 Poser la question à l&apos;assistance
               </button>
             </p>
           ) : (
-            <ul className="divide-y rounded-2xl bg-card ring-1 ring-border">
+            <ul className="panel divide-y">
               {results.map((a) => (
                 <li key={a.id}>
                   <button type="button" onClick={() => openArticle(a.slug)} className="block w-full px-4 py-3 text-left hover:bg-muted">
@@ -319,12 +314,12 @@ export function HelpCenter({ articles, tickets, whatsapp }: { articles: HelpArti
           )}
         </section>
       ) : (
-        <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_380px]">
-          <div className="space-y-5">
+        <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_24rem]">
+          <div className="space-y-5 xl:columns-2 xl:gap-5 [&>section]:break-inside-avoid">
             {byCat.map(([cat, list]) => (
               <section key={cat}>
-                <h2 className="mb-2 text-sm font-bold tracking-wide text-muted-foreground uppercase">{cat}</h2>
-                <ul className="divide-y rounded-2xl bg-card ring-1 ring-border">
+                <h2 className="mb-2 text-[15px] font-semibold">{cat}</h2>
+                <ul className="panel divide-y">
                   {list.map((a) => {
                     const Icon = KIND_ICON[a.kind];
                     return (

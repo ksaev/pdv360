@@ -197,7 +197,7 @@ export function ExpressClient() {
   if (!loaded) return <div className="h-64 animate-pulse rounded-2xl bg-muted" />;
   if (!ref)
     return (
-      <div className="rounded-2xl bg-card p-6 text-center ring-1 ring-border">
+      <div className="panel p-6 text-center">
         {sync.online ? <Loader2 className="mx-auto size-8 animate-spin text-primary" /> : <WifiOff className="mx-auto size-8 text-muted-foreground" />}
         <h2 className="mt-3 text-lg font-bold">{sync.online ? "Préparation du PDV Express…" : "Première ouverture hors connexion"}</h2>
         <p className="mx-auto mt-1 max-w-md text-sm text-muted-foreground">
@@ -279,8 +279,8 @@ export function ExpressClient() {
 
   // ---------------------------------------------------------------- saisie
   return (
-    <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
-      <div className="space-y-5">
+    <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_22rem] xl:grid-cols-[minmax(0,1fr)_25rem]">
+      <div className="panel space-y-5 p-4 sm:p-6">
         {!sync.online && (
           <div className="flex items-start gap-2 rounded-xl bg-warning-soft px-3 py-2.5 text-sm text-warning">
             <WifiOff className="mt-0.5 size-4 shrink-0" />
@@ -306,14 +306,14 @@ export function ExpressClient() {
               aria-checked={op === v}
               onClick={() => setOp(v)}
               className={cn(
-                "flex min-h-20 flex-col items-start justify-center rounded-2xl px-4 py-3 text-left ring-1 transition-colors",
-                op === v ? "bg-navy text-white ring-navy" : "bg-card ring-border hover:bg-muted",
+                "flex min-h-20 flex-col items-start justify-center rounded-xl px-4 py-3 text-left ring-1 transition-colors",
+                op === v ? "bg-primary text-white ring-primary" : "bg-card ring-border hover:bg-muted",
               )}
             >
               <span className="flex items-center gap-2 text-lg font-bold">
                 <Icon className="size-5" /> {label}
               </span>
-              <span className={cn("text-xs", op === v ? "text-white/70" : "text-muted-foreground")}>{hint}</span>
+              <span className={cn("text-xs", op === v ? "text-white/85" : "text-muted-foreground")}>{hint}</span>
             </button>
           ))}
         </div>
@@ -332,8 +332,8 @@ export function ExpressClient() {
                   aria-checked={active}
                   onClick={() => setServiceId(s.id)}
                   className={cn(
-                    "flex min-h-14 items-center gap-2.5 rounded-xl bg-card px-3 text-left text-[15px] font-semibold ring-1 ring-border transition-shadow",
-                    active && "ring-2 ring-primary",
+                    "flex min-h-14 items-center gap-2.5 rounded-xl lg:min-h-16 bg-card px-3 text-left text-[15px] font-semibold ring-1 ring-border transition-shadow",
+                    active && "bg-accent ring-2 ring-primary",
                   )}
                 >
                   <span className="size-3.5 shrink-0 rounded-full" style={{ background: s.color }} aria-hidden />
@@ -355,7 +355,7 @@ export function ExpressClient() {
         </div>
 
         {/* Détails facultatifs */}
-        <div className="rounded-2xl bg-card ring-1 ring-border">
+        <div className="rounded-xl ring-1 ring-border">
           <button type="button" onClick={() => setMore((m) => !m)} className="flex min-h-12 w-full items-center justify-between px-4 text-sm font-semibold">
             Référence opérateur, client (facultatif)
             <ChevronDown className={cn("size-4 transition-transform", more && "rotate-180")} />
@@ -381,8 +381,9 @@ export function ExpressClient() {
 
       {/* Récapitulatif + validation */}
       <aside className="space-y-4 lg:sticky lg:top-6 lg:self-start">
-        <div className="rounded-2xl bg-card p-4 ring-1 ring-border">
-          <div className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">{ref.pos.name}</div>
+        <div className="panel p-4 sm:p-5">
+          <h2 className="text-[15px] font-semibold">Récapitulatif</h2>
+          <p className="text-[13px] text-muted-foreground">{ref.pos.name}</p>
           <dl className="mt-3 space-y-2 text-[15px]">
             <div className="flex justify-between">
               <dt className="text-muted-foreground">Frais client</dt>
@@ -392,9 +393,9 @@ export function ExpressClient() {
               <dt className="text-muted-foreground">Commission {credited ? "(créditée)" : "(à percevoir)"}</dt>
               <dd className="amount font-semibold">{formatAmount(commission)}</dd>
             </div>
-            <div className="flex justify-between border-t pt-2 text-base">
+            <div className="flex items-baseline justify-between gap-3 border-t pt-3">
               <dt className="font-semibold">{op === "deposit" ? "À encaisser" : "À remettre au client"}</dt>
-              <dd className="amount font-extrabold">{formatAmount(Math.abs(cashFlow))}</dd>
+              <dd className="amount text-2xl font-bold">{formatAmount(Math.abs(cashFlow))}</dd>
             </div>
           </dl>
           {amount && !tariff?.feeRule && !tariff?.commissionRule ? (
@@ -431,10 +432,10 @@ export function ExpressClient() {
           {!canWrite && <p className="mt-2 text-xs text-muted-foreground">Votre rôle (lecture seule) ne permet pas d&apos;enregistrer.</p>}
         </div>
 
-        <div>
-          <div className="mb-2 flex items-center justify-between">
-            <h2 className="text-sm font-bold">Saisies de cet appareil</h2>
-            <Link href="/synchronisation" className="text-xs font-semibold text-primary">
+        <div className="panel overflow-hidden">
+          <div className="flex items-center justify-between border-b px-4 py-3 sm:px-5">
+            <h2 className="text-[15px] font-semibold">Saisies de cet appareil</h2>
+            <Link href="/synchronisation" className="text-sm font-semibold text-primary hover:underline">
               Tout voir
             </Link>
           </div>

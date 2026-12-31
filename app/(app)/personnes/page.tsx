@@ -1,3 +1,5 @@
+import { Search, Users } from "lucide-react";
+import { EmptyState, MetricStrip, PageHeader, Panel } from "@/components/shell/page";
 import Link from "next/link";
 import { requireContext } from "@/lib/tenancy/context";
 import { db, getPersons, listCommitments } from "@/lib/data";
@@ -29,27 +31,30 @@ export default async function PersonsPage({ searchParams }: PageProps<"/personne
 
   return (
     <div className="space-y-5">
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <h1 className="text-2xl font-bold tracking-tight">Personnes et dettes</h1>
-          <p className="text-sm text-muted-foreground">
-            À récupérer : <strong className="amount text-success">{formatAmount(totalCollect)}</strong> · À rembourser :{" "}
-            <strong className="amount text-danger">{formatAmount(totalRepay)}</strong>
-          </p>
-        </div>
-        <form className="flex gap-2">
-          <input name="q" defaultValue={sp.q} placeholder="Rechercher…" className="h-11 rounded-lg border bg-card px-3" />
+      <PageHeader title="Personnes et dettes" description="Qui vous doit de l'argent, et à qui vous en devez." />
+      <MetricStrip
+        items={[
+          { label: "À récupérer", value: formatAmount(totalCollect), tone: "positive" },
+          { label: "À rembourser", value: formatAmount(totalRepay), tone: totalRepay > 0 ? "negative" : "default" },
+        ]}
+      />
+      <PersonCreateForm />
+      <Panel flush>
+        <form className="border-b p-3 sm:p-4">
+          <label className="relative block">
+            <span className="sr-only">Rechercher une personne</span>
+            <Search className="pointer-events-none absolute top-1/2 left-3 size-[18px] -translate-y-1/2 text-muted-foreground" aria-hidden />
+            <input name="q" defaultValue={sp.q} placeholder="Nom ou téléphone…" className="field pl-10" />
+          </label>
           {showArchived && <input type="hidden" name="archives" value="1" />}
         </form>
-      </div>
-      <PersonCreateForm />
-      <ul className="divide-y overflow-hidden rounded-2xl bg-card ring-1 ring-border">
-        {list.length === 0 && <li className="p-6 text-center text-sm text-muted-foreground">Aucune personne.</li>}
+      <ul className="divide-y">
+        {list.length === 0 && <li><EmptyState icon={Users} title={q ? "Aucun résultat" : "Aucune personne"}>{q ? "Vérifiez le nom ou le numéro." : "Créez une fiche pour suivre une avance ou une dette."}</EmptyState></li>}
         {list.map((p) => (
           <li key={p.id}>
-            <Link href={`/personnes/${p.id}`} className="flex items-center justify-between gap-3 px-4 py-3 hover:bg-muted/50">
+            <Link href={`/personnes/${p.id}`} className="flex items-center justify-between gap-3 px-4 py-3 hover:bg-muted/50 sm:px-5">
               <div className="flex min-w-0 items-center gap-3">
-                <div className="grid size-10 shrink-0 place-items-center rounded-full bg-navy font-bold text-white">{p.name.slice(0, 1).toUpperCase()}</div>
+                <div className="grid size-10 shrink-0 place-items-center rounded-full bg-accent font-semibold text-accent-foreground">{p.name.slice(0, 1).toUpperCase()}</div>
                 <div className="min-w-0">
                   <div className="truncate font-semibold">{p.name}</div>
                   <div className="text-xs text-muted-foreground">{p.phone ?? "—"}</div>
@@ -64,6 +69,7 @@ export default async function PersonsPage({ searchParams }: PageProps<"/personne
           </li>
         ))}
       </ul>
+      </Panel>
       <Link href={showArchived ? "/personnes" : "/personnes?archives=1"} className="text-sm text-muted-foreground underline">
         {showArchived ? "Voir les fiches actives" : "Voir les fiches archivées"}
       </Link>
